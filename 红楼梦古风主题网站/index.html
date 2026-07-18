@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼梦 · 太虚幻境</title>
+<script src="jquery-4.0.0.js"></script>
+<script src="jquery-ui.js"></script>
+
+<style>
+/* ========== CSS 变量 ========== */
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.35);
+  --ink:         #1a0c05;
+  --ink-mid:     rgba(20,10,5,.82);
+  --parchment:   #f5ead2;
+  --red-seal:    #8b1a1a;
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+/* ========== 全局 ========== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: #050201; 
+  animation: fadeInPage .5s ease-out forwards;
+  font-family: var(--font-main);
+  background: #0a0603;
+  color: var(--parchment);
+  min-height: 100vh;
+  overflow-x: hidden; 
+ cursor: url('image/GIF/通灵箭头.png') 0 0, pointer;
+}
+.btn-back, .btn-convert, a {
+  cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+}
+@keyframes fadeInPage {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ========== 导航栏 ========== */
+.navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  background: linear-gradient(
+    180deg,
+    rgba(8,4,2,.96) 0%,
+    rgba(8,4,2,.88) 100%
+  );
+  border-bottom: 1px solid var(--gold-dim);
+  box-shadow: 0 2px 24px rgba(0,0,0,.55), 0 1px 0 rgba(201,168,76,.18);
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.navbar-logo img {
+  height: 90px;
+  width: auto;
+  filter: drop-shadow(0 0 8px rgba(201,168,76,.55));
+  transition: filter .35s;
+}
+.navbar-logo:hover img {
+  filter: drop-shadow(0 0 16px rgba(201,168,76,.9));
+}
+
+.nav-links {
+  display: flex;
+  list-style: none;
+  gap: 0;
+}
+
+.nav-links li a {
+  display: block;
+  padding: 8px 26px;
+  text-decoration: none;
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: rgba(235,210,165,.75);
+  position: relative;
+  transition: color .3s;
+}
+
+.nav-links li a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%; right: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transition: left .35s ease, right .35s ease;
+}
+.nav-links li a:hover { color: var(--gold-light); }
+.nav-links li a:hover::after { left: 20%; right: 20%; }
+.nav-links li a.active { color: var(--gold); }
+.nav-links li a.active::after { left: 20%; right: 20%; }
+
+.nav-links li a[href="index.html"] { color: var(--gold); }
+.nav-links li a[href="index.html"]::after { left: 20%; right: 20%; }
+
+/* ========== 全屏英雄区 ========== */
+.hero {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 600px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    url('image/太虚幻境.png') center center / cover no-repeat;
+}
+
+.hero-mask {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(6,3,1,.72) 0%,
+      rgba(6,3,1,.18) 38%,
+      rgba(6,3,1,.22) 62%,
+      rgba(6,3,1,.82) 100%
+    );
+}
+
+.hero-arrow {
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: rgba(201,168,76,.5);
+  font-size: 12px;
+  letter-spacing: 4px;
+  text-decoration: none;
+  animation: arrowFloat 2.2s ease-in-out infinite;
+}
+.hero-arrow::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(180deg, var(--gold) 0%, transparent 100%);
+  margin-top: 6px;
+}
+@keyframes arrowFloat {
+  0%,100% { transform: translateX(-50%) translateY(0); opacity:.5; }
+  50%      { transform: translateX(-50%) translateY(9px); opacity:1; }
+}
+
+/* ========== 分隔线 ========== */
+.section-divider {
+  text-align: center;
+  padding: 10px 0;
+  position: relative;
+}
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  display: inline-block;
+  width: clamp(60px, 15vw, 180px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim));
+  vertical-align: middle;
+  margin: 0 18px;
+}
+.section-divider::after {
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+.section-divider span {
+  color: var(--gold);
+  font-size: 20px;
+}
+
+/* ========== 通用节 ========== */
+.section {
+  padding: 90px 5% 80px;
+  position: relative;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 60px;
+}
+.section-header .ch {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 700;
+  letter-spacing: 10px;
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(201,168,76,.35);
+}
+.section-header .en {
+  margin-top: 8px;
+  font-size: clamp(11px, 1.1vw, 13px);
+  letter-spacing: 8px;
+  color: rgba(200,175,130,.38);
+}
+.section-header .rule {
+  margin: 18px auto 0;
+  width: clamp(100px, 18vw, 220px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+/* ========== 简介四宫格 ========== */
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 28px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.intro-card {
+  padding: 36px 30px;
+  border: 1px solid rgba(201,168,76,.18);
+  background: rgba(20,10,5,.55);
+  position: relative;
+  transition: border-color .4s, box-shadow .4s, transform .35s;
+  outline: 1px solid transparent;
+  height: 100%; /* 确保高度一致 */
+  display: flex;
+  flex-direction: column;
+     cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+}
+.intro-card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(201,168,76,.08);
+  pointer-events: none;
+  transition: border-color .4s;
+}
+.intro-card:hover {
+  border-color: rgba(201,168,76,.5);
+  box-shadow: 0 8px 36px rgba(0,0,0,.45), 0 0 20px rgba(201,168,76,.1);
+  transform: translateY(-5px);
+}
+.intro-card:hover::before { border-color: rgba(201,168,76,.2); }
+
+.intro-card h3 {
+  font-size: 20px;
+  letter-spacing: 5px;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.intro-card p {
+  font-size: 14px;
+  line-height: 2.2;
+  color: rgba(215,190,150,.8);
+}
+
+/* 【新增】可点击卡片的特殊样式 */
+a.intro-card-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+     cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+}
+a.intro-card-link:hover {
+  background: rgba(201,168,76,0.05); /* 悬停时轻微背景变化 */
+}
+a.intro-card-link .click-hint {
+  margin-top: auto; /* 推到底部 */
+  font-size: 12px;
+  color: var(--gold-dim);
+  letter-spacing: 2px;
+  padding-top: 15px;
+  text-align: right;
+  opacity: 0.7;
+  transition: opacity 0.3s, color 0.3s;
+}
+a.intro-card-link:hover .click-hint {
+  opacity: 1;
+  color: var(--gold-light);
+}
+
+/* ========== 诗词区 ========== */
+.poetry-section {
+  background:
+    linear-gradient(180deg, rgba(6,3,1,.0) 0%, rgba(10,5,2,.6) 50%, rgba(6,3,1,.0) 100%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 39px,
+      rgba(201,168,76,.04) 40px
+    );
+}
+
+.poetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.poem-card {
+  padding: 36px 30px;
+  border-left: 3px solid rgba(201,168,76,.45);
+  background: rgba(15,8,3,.48);
+  position: relative;
+}
+.poem-card .poem-title {
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.poem-card .poem-body {
+  font-size: 15px;
+  letter-spacing: 2px;
+  line-height: 2.6;
+  color: rgba(225,200,155,.85);
+}
+.poem-card .poem-src {
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.4);
+}
+
+/* ========== 书影区 ========== */
+.book-section {
+  background: rgba(8,4,2,.4);
+}
+
+.book-flex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 50px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.book-flex .text-side {
+  flex: 1 1 340px;
+}
+.book-flex .text-side h3 {
+  font-size: clamp(20px, 2.5vw, 26px);
+  letter-spacing: 6px;
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+.book-flex .text-side p {
+  font-size: 15px;
+  line-height: 2.4;
+  color: rgba(215,190,150,.8);
+  margin-bottom: 14px;
+  text-indent: 2em;
+}
+.book-flex .image-side {
+  flex: 0 1 340px;
+  position: relative;
+}
+.book-flex .image-side img {
+  width: 100%;
+  border: 1px solid rgba(201,168,76,.25);
+  box-shadow: 0 0 40px rgba(0,0,0,.5), 0 0 80px rgba(201,168,76,.08);
+  display: block;
+  cursor: crosshair;
+}
+.book-flex .image-side::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 1px solid rgba(201,168,76,.12);
+  pointer-events: none;
+}
+
+/* ========== 通灵宝玉放大镜 ========== */
+.magnifier-container {
+  position: relative;
+  display: inline-block;
+}
+.magnifier-container .magnifier-lens {
+  position: absolute;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+  display: none;
+  z-index: 50;
+  box-shadow: 0 0 20px rgba(201,168,76,.5), 0 0 60px rgba(0,0,0,.6), inset 0 0 8px rgba(201,168,76,.15);
+  background-repeat: no-repeat;
+}
+.magnifier-result {
+  position: absolute;
+  top: 0;
+  border: 2px solid var(--gold);
+  width: 320px;
+  height: 320px;
+  pointer-events: none;
+  display: none;
+  z-index: 50;
+  box-shadow: 0 0 40px rgba(0,0,0,.7), 0 0 80px rgba(201,168,76,.15);
+  background-repeat: no-repeat;
+  background-color: #0a0603;
+}
+/* 右侧显示放大结果 */
+.magnifier-result.right {
+  left: calc(100% + 30px);
+}
+/* 左侧显示放大结果（第二个图片方向反转时用） */
+.magnifier-result.left {
+  right: calc(100% + 30px);
+}
+.magnifier-container .hover-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: rgba(201,168,76,.5);
+  pointer-events: none;
+  transition: opacity .3s;
+  z-index: 2;
+  font-family: var(--font-main);
+}
+
+/* ========== 人物预览横幅 (JS交互版) ========== */
+.chars-preview {
+  background:
+    linear-gradient(180deg, rgba(6,3,1,.0) 0%, rgba(12,6,2,.7) 50%, rgba(6,3,1,.0) 100%);
+}
+
+.chars-row {
+  display: flex;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+
+}
+
+.char-thumb {
+  flex: 0 0 clamp(110px, 12vw, 155px);
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform .3s, opacity .3s;
+     cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+}
+
+.char-thumb img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid rgba(201,168,76,.18);
+  display: block;
+  transition: transform .4s ease, filter .4s ease, border-color .4s;
+  filter: sepia(18%) brightness(.92);
+}
+
+.char-thumb:hover img {
+  transform: translateY(-8px) scale(1.04);
+  filter: sepia(0%) brightness(1.05);
+  border-color: rgba(201,168,76,.55);
+  box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 0 20px rgba(201,168,76,.15);
+}
+
+.char-thumb .char-name {
+  margin-top: 10px;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: rgba(215,190,150,.7);
+  transition: color .3s;
+}
+
+.char-thumb:hover .char-name { 
+  color: var(--gold); 
+}
+
+.char-thumb audio {
+  display: none;
+}
+
+.enter-btn {
+  display: inline-block;
+  margin-top: 80px;
+  padding: 18px 50px;
+  border: 1px solid rgba(201,168,76,.5);
+  color: var(--gold);
+  text-decoration: none;
+  font-size: 20px;
+  letter-spacing: 6px;
+  position: relative;
+  transition: background .35s, color .35s, box-shadow .35s;
+  background: rgba(201,168,76,.0);
+
+}
+.enter-btn::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(201,168,76,.18);
+  pointer-events: none;
+  transition: border-color .35s;
+}
+.enter-btn:hover {
+  background: rgba(201,168,76,.12);
+  color: var(--gold-light);
+  box-shadow: 0 0 20px rgba(201,168,76,.2);
+ 
+}
+.enter-btn:hover::before { border-color: rgba(201,168,76,.35); }
+
+/* ========== 页脚 ========== */
+footer {
+  padding: 48px 5%;
+  border-top: 1px solid rgba(201,168,76,.1);
+  background: rgba(5,2,1,.95);
+  text-align: center;
+}
+footer .footer-logo {
+  font-size: 26px;
+  letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(201,168,76,.35);
+  margin-bottom: 12px;
+}
+footer .footer-rule {
+  margin: 14px auto;
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+footer p {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.28);
+  line-height: 2.2;
+}
+
+.ink-splash {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .04;
+  background: radial-gradient(circle, rgba(201,168,76,1) 0%, transparent 70%);
+  z-index: 0;
+}
+
+.back-to-top {
+    position: fixed;
+    bottom: 40px;
+    right: 30px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-family: var(--font-main);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    color: var(--gold-light);
+    width: 44px;
+    height: 110px;
+    padding: 12px 0;
+    background: linear-gradient(135deg, #7a1e1e 0%, #520e0e 100%);
+    border: 1px solid rgba(201, 168, 76, 0.3);
+    border-radius: 22px;
+    box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.6),
+        0 4px 10px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(70, 10, 10, 0.5);
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0.85;
+}
+
+.back-to-top::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(201, 168, 76, 0.2);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+}
+
+.back-to-top::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    width: 1px;
+    height: 15px;
+    background: linear-gradient(to bottom, transparent, rgba(201, 168, 76, 0.4), transparent);
+}
+
+.back-to-top:hover {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02);
+    background: linear-gradient(135deg, #922626 0%, #6b1414 100%);
+    border-color: var(--gold);
+    color: #fff;
+    text-shadow: 0 0 5px var(--gold);
+    box-shadow: 
+        inset 0 0 15px rgba(0,0,0,0.4),
+        0 10px 25px rgba(0, 0, 0, 0.6),
+        0 0 15px rgba(201, 168, 76, 0.3);
+}
+
+.back-to-top:active {
+    transform: translateY(-2px) scale(0.98);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+</style>
+</head>
+<body>
+  <audio  src="audio/片头曲.mp3" autoplay loop></audio>
+  <a href="#" class="back-to-top" title="回顶">溯源</a>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar">
+  <a href="hongloumeng.html" class="navbar-logo">
+    <img src="image/红楼梦logo.png" alt="红楼梦">
+  </a>
+  <ul class="nav-links">
+    <li><a href="#"  class="active">太虚幻境</a></li>
+    <li><a href="twelve.html">金陵十二钗</a></li>
+    <li><a href="轮回世上人.html">轮回世上人</a></li>
+    <li><a href="曲演红楼梦.html">曲演红楼梦</a></li>
+  </ul>
+</nav>
+
+<!-- ========== 英雄区 ========== -->
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="hero-mask"></div>
+  <a href="#intro" class="hero-arrow">向下探寻</a>
+</section>
+
+<!-- ========== 简介区 ========== -->
+<section class="section" id="intro">
+
+  <div class="section-header">
+    <div class="ch">花落知多少</div>
+    <div class="en">THE DREAM OF THE RED CHAMBER</div>
+    <div class="rule"></div>
+  </div>
+
+  <div class="intro-grid">
+    <!-- 卡片一 -->
+    <div class="intro-card">
+      <h3>著作背景</h3>
+      <p>《红楼梦》又名《石头记》，清代曹雪芹著，共一百二十回。以贾、史、王、薛四大家族的兴衰为背景，以贾宝玉与林黛玉、薛宝钗的爱情婚姻悲剧为核心，展现了封建社会末期的众生百态与人情冷暖。</p>
+    </div>
+    <!-- 卡片二 -->
+    <div class="intro-card">
+      <h3>艺术成就</h3>
+      <p>被誉为中国古典小说的巅峰，百科全书式的文学巨著。书中涵盖诗词曲赋、园林建筑、服饰饮食、中医药学，人物多达数百人，形象生动、性格各异，奠定了"红学"研究的学术基础。</p>
+    </div>
+    
+    <!-- 【修改】卡片三：红楼索隐派 (添加超链接) -->
+    <a href="红楼索引.html" class="intro-card intro-card-link">
+      <h3>红楼索隐派</h3>
+      <p>索隐派认为《红楼梦》不是曹雪芹自传小说，而是一部隐写历史、影射真人真事的谜语书，书中人物、情节全是历史人物的伪装，核心任务是 “索出隐藏的史实”。</p>
+      <div class="click-hint">点击解密历史真相 &rarr;</div>
+    </a>
+
+    <!-- 卡片四 -->
+    <div class="intro-card">
+      <h3>红楼考据派</h3>
+      <p>考据派认为《红楼梦》是曹雪芹带有自传性质的小说，贾府原型是曹雪芹祖上江宁织造曹家；贾宝玉原型为曹雪芹本人。</p>
+    </div>
+  </div>
+  
+  <div style="text-align:center">
+    <a href="花落知多少.html" class="enter-btn">红楼知多少&nbsp;&nbsp;&nbsp;→</a>
+  </div>
+</section>
+
+<div class="section-divider"><span>❀</span></div>
+
+<!-- ========== 诗词精粹区 ========== -->
+<section class="section poetry-section" id="poetry">
+  <div class="ink-splash" style="width:500px;height:500px;top:-100px;right:-100px;"></div>
+
+  <div class="section-header">
+    <div class="ch">海棠诗社</div>
+    <div class="en">BEGONIA POETRY SOCIETY</div>
+    <div class="rule"></div>
+  </div>
+  
+
+  <div class="poetry-grid">
+    <div class="poem-card">
+      <div class="poem-title">《咏白海棠》</div>
+      <div class="poem-body">
+        半卷湘帘半掩门，碾冰为土玉为盆。<br>
+        偷来梨蕊三分白，借得梅花一缕魂。<br>
+        月窟仙人缝缟袂，秋闺怨女拭啼痕。<br>
+        娇羞默默同谁诉，倦倚西风夜已昏。
+      </div>
+      <div class="poem-src">——林黛玉</div>
+    </div>
+
+    <div class="poem-card">
+      <div class="poem-title">《螃蟹咏》</div>
+      <div class="poem-body">
+        桂霭桐阴坐举觞，长安涎口盼重阳。<br>
+        眼前道路无经纬，皮里春秋空黑黄。<br>
+        酒未敌腥还用菊，性防积冷定须姜。<br>
+        于今落釜成何益，月浦空余禾黍香。
+      </div>
+      <div class="poem-src">——薛宝钗</div>
+    </div>
+
+    <div class="poem-card">
+      <div class="poem-title">《吟月三首》</div>
+      <div class="poem-body">
+       精华欲掩料应难，影自娟娟魄自寒。<br>
+       一片砧敲千里白，半轮鸡唱五更残。<br>
+       绿蓑江上秋闻笛，红袖楼头夜倚栏。<br>
+       博得嫦娥应借问，缘何不使永团圆！
+      </div>
+      <div class="poem-src">——香菱</div>
+    </div>
+
+    <div class="poem-card">
+      <div class="poem-title">《唐多令・柳絮》</div>
+      <div class="poem-body">
+       岂是绣绒残吐，卷起半帘香雾，<br>
+       纤手自拈来，空使鹃啼燕妒。<br>
+       且住，且住！莫使春光别去。
+      </div>
+      <div class="poem-src">——史湘云</div>
+    </div>
+
+    <div class="poem-card">
+      <div class="poem-title">《杏帘在望》</div>
+      <div class="poem-body">
+      杏帘招客饮，在望有山庄。<br>
+      菱荇鹅儿水，桑榆燕子梁。<br>
+      一畦春韭绿，十里稻花香。<br>
+      盛世无饥馁，何须耕织忙。
+      </div>
+      <div class="poem-src">——贾宝玉</div>
+    </div>
+
+    <div class="poem-card">
+      <div class="poem-title">《簪菊》</div>
+      <div class="poem-body">
+      瓶供篱栽日日忙，折来休认镜中妆。<br>
+      长安公子因花癖，彭泽先生是酒狂。<br>
+      短鬓冷沾三径露，葛巾香染九秋霜。<br>
+      高情不入时人眼，拍手凭他笑路旁。<br>
+      </div>
+      <div class="poem-src">——贾探春</div>
+    </div>
+  </div>
+  
+  <div style="text-align:center">
+    <a href="海棠诗社.html" class="enter-btn">进入海棠诗社&nbsp;&nbsp;&nbsp;→</a>
+  </div>
+</section>
+
+<div class="section-divider"><span>✿</span></div>
+
+<!-- ========== 人物预览区 (JS交互版) ========== -->
+<section class="section chars-preview" id="chars">
+  <div class="ink-splash" style="width:400px;height:400px;bottom:-80px;left:-80px;"></div>
+
+  <div class="section-header">
+    <div class="ch">千红一哭，万艳同悲</div>
+    <div class="en">A THOUSAND ROSES WEEP AS ONE</div>
+    <div class="rule"></div>
+  </div>
+
+  <div class="chars-row">
+    <!-- 林黛玉 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/林黛玉.png" alt="林黛玉">
+      <div class="char-name">林黛玉</div>
+      <audio src="audio/角色音声/林黛玉-早知道他来.mp3"></audio>
+    </div>
+
+    <!-- 薛宝钗 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/薛宝钗 .png" alt="薛宝钗">
+      <div class="char-name">薛宝钗</div>
+      <audio src="audio/角色音声/薛宝钗-我像杨贵妃.mp3"></audio>
+    </div>
+
+    <!-- 巧姐 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/巧姐.png" alt="巧姐">
+      <div class="char-name">巧姐</div>
+      <audio src="audio/角色音声/巧姐-老呆在家里怪闷的.mp3"></audio>
+    </div>
+
+    <!-- 史湘云 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/史湘云.png" alt="史湘云">
+      <div class="char-name">史湘云</div>
+      <audio src="audio/角色音声/史湘云-爱哥哥.mp3"></audio>
+    </div>
+
+    <!-- 妙玉 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/妙玉.png" alt="妙玉">
+      <div class="char-name">妙玉</div>
+      <audio src="audio/角色音声/妙玉-幸而是我没用过的.mp3"></audio>
+    </div>
+
+    <!-- 王熙凤 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/王熙凤.png" alt="王熙凤">
+      <div class="char-name">王熙凤</div>
+      <audio src="audio/角色音声/王熙凤-我是不信什么因果报应的.mp3"></audio>
+    </div>
+
+    <!-- 李纨 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/李纨.png" alt="李纨">
+      <div class="char-name">李纨</div>
+      <audio src="audio/角色音声/李纨-小心老太太.mp3"></audio>
+    </div>
+
+    <!-- 秦可卿 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/秦可卿.png" alt="秦可卿">
+      <div class="char-name">秦可卿</div>
+      <audio src="audio/角色音声/秦可卿-诶呦由.mp3"></audio>
+    </div>
+
+    <!-- 贾元春 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/贾元春.png" alt="贾元春">
+      <div class="char-name">贾元春</div>
+      <audio src="audio/角色音声/贾元春-反倒哭起来.mp3"></audio>
+    </div>
+
+    <!-- 贾探春 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/贾探春.png" alt="贾探春">
+      <div class="char-name">贾探春</div>
+      <audio src="audio/角色音声/贾探春-我但凡是个男人.mp3"></audio>
+    </div>
+
+    <!-- 贾迎春 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/贾迎春.png" alt="贾迎春">
+      <div class="char-name">贾迎春</div>
+      <audio src="audio/角色音声/贾迎春-罢罢罢.mp3"></audio>
+    </div>
+
+    <!-- 贾惜春 -->
+    <div class="char-thumb" onclick="playCharacterAudio(this)">
+      <img src="image/贾惜春.png" alt="贾惜春">
+      <div class="char-name">贾惜春</div>
+      <audio src="audio/角色音声/贾惜春-我不了悟.mp3"></audio>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span>❀</span></div>
+
+<!-- ========== 书籍介绍区 ========== -->
+<section class="section book-section" id="book">
+  <div class="section-header">
+    <div class="ch">木石前盟</div>
+    <div class="en">OATH BEEFORE WOOD AND STONE</div>
+    <div class="rule"></div>
+  </div>
+
+  <div class="book-flex">
+    <div class="text-side">
+      <h3>通灵宝玉</h3>
+      <p>相传女娲炼石补天时遗下一块顽石，被弃于大荒山无稽崖青埂峰下。此石日夜悲啼，自觉无材补天，枉入红尘，感叹命运多舛。</p>
+      <p>一日，有僧道经过，见此石自有灵性，便携其入世。石头因此历经红尘，将所见所闻镌刻于身，是为《石头记》，后改名《红楼梦》。</p>
+      <p>曹雪芹自云："满纸荒唐言，一把辛酸泪。都云作者痴，谁解其中味？"寥寥数字，道尽了这部旷世奇书背后的苦心与深情。</p>
+    </div>
+    <div class="image-side magnifier-container" id="magnifier-jade">
+      <img src="image/通灵宝玉介绍.png" alt="通灵宝玉" id="jade-img">
+      <div class="magnifier-lens" id="jade-lens"></div>
+      <div class="magnifier-result right" id="jade-result"></div>
+      <span class="hover-hint">悬停放大</span>
+    </div>
+  </div>
+
+  <div style="height:60px"></div>
+
+  <div class="book-flex" style="flex-direction:row-reverse">
+    <div class="text-side">
+      <h3>绛珠仙草</h3>
+      <p>绛珠仙草是《红楼梦》太虚幻境中的世外灵根仙草，为西方灵河岸上、三生石畔的一株奇草。它自幼受天地精华、雨露滋养，又得神瑛侍者日日以甘露灌溉，才得以久延岁月、脱却草胎木质，修成女体。</p>
+      <p>因始终未报神瑛侍者灌溉之恩，心中郁结一段缠绵情意。听闻神瑛侍者意欲下凡历劫，绛珠仙草便甘愿随他一同投胎入世，立誓把一生所有的眼泪还他，以泪偿恩。这便是《红楼梦》木石前盟的缘起，转世之后，绛珠仙草化为林黛玉，一生多愁善感、泪尽而逝，宿命皆源于前世仙草的报恩之约。</p>
+    </div>
+    <div class="image-side">
+      <img src="image/林黛玉（仙）.png" alt="林黛玉仙境">
+    </div>
+  </div>
+</section>
+
+<!-- ========== 页脚 ========== -->
+<footer>
+  <div class="footer-logo">红楼梦</div>
+  <div class="footer-rule"></div>
+  <p>假作真时真亦假，无为有处有还无</p>
+  <p style="margin-top:8px">本站为《红楼梦》文化展示网站 · 仅供学习交流之用</p>
+</footer>
+
+<!-- ========== JavaScript 交互逻辑 ========== -->
+<script>
+  let currentPlayingAudio = null;
+  let currentPlayingElement = null;
+
+  function playCharacterAudio(element) {
+    const audio = element.querySelector('audio');
+    
+    if (currentPlayingAudio === audio) {
+      if (!audio.paused) {
+        audio.pause();
+        resetVisualState(currentPlayingElement);
+        currentPlayingAudio = null;
+        currentPlayingElement = null;
+      } else {
+        audio.play();
+        setVisualState(element);
+      }
+      return;
+    }
+
+    if (currentPlayingAudio) {
+      currentPlayingAudio.pause();
+      currentPlayingAudio.currentTime = 0;
+      resetVisualState(currentPlayingElement);
+    }
+
+    audio.play().then(() => {
+      currentPlayingAudio = audio;
+      currentPlayingElement = element;
+      setVisualState(element);
+    }).catch(error => {
+      console.error("音频播放失败:", error);
+      alert("无法播放音频，请检查文件路径或格式。");
+    });
+  }
+
+  function setVisualState(element) {
+    element.style.opacity = "0.8";
+  }
+
+  function resetVisualState(element) {
+    if (element) {
+      element.style.opacity = "1";
+    }
+  }
+
+  /* ========== 通灵宝玉放大镜效果 ========== */
+  $(function () {
+    var $container = $('#magnifier-jade');
+    var $img      = $('#jade-img');
+    var $lens     = $('#jade-lens');
+    var $result   = $('#jade-result');
+    var $hint     = $container.find('.hover-hint');
+
+    var lensW  = $lens.outerWidth();
+    var lensH  = $lens.outerHeight();
+    var resultW = $result.outerWidth();
+    var resultH = $result.outerHeight();
+
+    // 放大倍率
+    var zoom = 2.7;
+
+    // 缓存图片自然尺寸
+    var imgNaturalW, imgNaturalH;
+    var ready = false;
+
+    function initSizes() {
+      imgNaturalW = $img[0].naturalWidth;
+      imgNaturalH = $img[0].naturalHeight;
+      lensW  = $lens.outerWidth();
+      lensH  = $lens.outerHeight();
+      resultW = $result.outerWidth();
+      resultH = $result.outerHeight();
+      ready = true;
+    }
+
+    // 初始化尺寸（图片已加载）
+    if ($img[0].complete) {
+      initSizes();
+    } else {
+      $img.on('load', initSizes);
+    }
+
+    $container.on('mouseenter', function () {
+      if (!ready) initSizes();
+      $lens.show();
+      $result.show();
+      $hint.fadeOut(200);
+    });
+
+    $container.on('mouseleave', function () {
+      $lens.hide();
+      $result.hide();
+      $hint.fadeIn(200);
+    });
+
+    $container.on('mousemove', function (e) {
+      if (!ready) return;
+
+      var imgOffset   = $img.offset();
+      var imgDisplayW = $img.width();
+      var imgDisplayH = $img.height();
+
+      // 鼠标相对于图片左上角的位置（用图片自身的 offset，消除容器偏移误差）
+      var mouseX = e.pageX - imgOffset.left;
+      var mouseY = e.pageY - imgOffset.top;
+
+      // 镜头中心跟随鼠标，但限制在图片范围内
+      var lensLeft = mouseX - lensW / 2;
+      var lensTop  = mouseY - lensH / 2;
+
+      // 边界约束
+      if (lensLeft < 0) lensLeft = 0;
+      if (lensTop < 0) lensTop = 0;
+      if (lensLeft + lensW > imgDisplayW) lensLeft = imgDisplayW - lensW;
+      if (lensTop + lensH > imgDisplayH) lensTop = imgDisplayH - lensH;
+
+      // 镜头定位（相对于容器，因为 lens 是绝对定位在容器内）
+      var containerOffset = $container.offset();
+      var lensOffsetLeft = imgOffset.left - containerOffset.left + lensLeft;
+      var lensOffsetTop  = imgOffset.top  - containerOffset.top  + lensTop;
+
+      $lens.css({ left: lensOffsetLeft, top: lensOffsetTop });
+
+      // 计算放大结果区的背景偏移
+      // 关键：result 的 background-size 应该按"显示尺寸 × 倍率"计算
+      // 这样 background-position 的偏移才能与 lens 在显示图上的位置正确对应
+      var bgSizeW = imgDisplayW * zoom;
+      var bgSizeH = imgDisplayH * zoom;
+
+      var bgX = -lensLeft * zoom;
+      var bgY = -lensTop  * zoom;
+
+      $result.css({
+        backgroundImage: 'url(' + $img.attr('src') + ')',
+        backgroundSize: bgSizeW + 'px ' + bgSizeH + 'px',
+        backgroundPosition: bgX + 'px ' + bgY + 'px'
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

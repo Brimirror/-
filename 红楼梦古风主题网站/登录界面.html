@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录界面</title>
+  <style>
+    body {
+      /* 建议字体增加宋体或楷体，更具古典韵味 */
+      font-family: '宋体', 'SimSun', sans-serif;
+      background-image: url('image/大荒山无稽崖.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      /* 加深遮罩，突出前景，营造沉浸感 */
+      background-color: rgba(0, 0, 0, 0.6); 
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      /* 背景改为米白色或淡宣纸色，而非纯白 */
+      background: rgba(255, 253, 245, 0.95); 
+      width: 360px;
+      border-radius: 8px; /* 圆角稍小，更显稳重 */
+      /* 阴影改为暖色调或淡墨色 */
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      padding: 40px 30px;
+      text-align: center;
+      border: 1px solid #e0dcd5;
+    }
+
+    .logo {
+      width: 120px; 
+      margin-bottom: 25px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+    }
+
+    .login-title {
+      font-size: 18px;
+      /* 标题颜色改为深黛蓝或墨色，更具书卷气 */
+      color: #2c3e50; 
+      font-weight: bold;
+      margin-bottom: 30px;
+      letter-spacing: 2px; /* 增加字间距，更显雅致 */
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      /* 标签颜色改为深灰色 */
+      color: #555;
+    }
+
+    .input-group input {
+      width: 90%;
+      padding: 12px;
+      /* 边框改为淡褐色或淡墨色 */
+      border: 1px solid #d1cfc9;
+      background-color: #faf9f6; /* 输入框背景微黄，像旧纸张 */
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    /* 输入框聚焦时，显示朱砂红或深红色，点睛之笔 */
+    .input-group input:focus {
+      border-color: #a83636; 
+      background-color: #fff;
+    }
+
+    /* 验证码区域样式 */
+    .captcha-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .captcha-input {
+      width: 60% !important; /* 强制宽度 */
+      margin-bottom: 0 !important;
+    }
+
+    .captcha-display {
+      width: 30%;
+      height: 42px;
+      background-color: #e8e6e1;
+      border: 1px solid #d1cfc9;
+      border-radius: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 25px;
+      font-weight: bold;
+      color: #a83636;
+      letter-spacing: 5px;
+      cursor: pointer;
+      user-select: none;
+      /* 添加过渡效果，让动画更平滑 */
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 鼠标悬停效果 */
+    .captcha-display:hover {
+      background-color: #dedbd4;
+      border-color: #c0beb8;
+    }
+
+    /* 点击时的动画类 */
+    .captcha-display.clicked {
+      transform: scale(0.95); /* 轻微缩小 */
+      background-color: #d6d3cc;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); /* 内阴影，营造按压感 */
+    }
+
+   
+    @keyframes refreshSpin {
+      0% { transform:  scale(1); }
+      50% { transform:  scale(0.8); opacity: 0.7; }
+      100% { transform:  scale(1); opacity: 1; }
+    }
+
+    .captcha-display.refreshing {
+      animation: refreshSpin 0.4s ease-in-out;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      margin-bottom: 25px;
+      font-size: 13px;
+      color: #555;
+      justify-content: flex-start; /* 确保左对齐 */
+      padding-left: 5%; /* 微调对齐 */
+    }
+
+    .checkbox-group input {
+      margin-right: 6px;
+      accent-color: #a83636; /* 复选框选中颜色也改为红色系 */
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      /* 按钮背景改为朱砂红/中国红，契合红楼梦主题 */
+      background-color: #a83636; 
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-bottom: 16px;
+      letter-spacing: 4px; /* 按钮文字加宽，更有气势 */
+      transition: background-color 0.3s;
+    }
+
+    .btn-login:hover {
+      /* 悬停变为更深的赭石色 */
+      background-color: #8a2a2a;
+    }
+
+    /* 新增：底部链接区域样式 */
+    .footer-links {
+      font-size: 13px;
+      color: #666;
+      margin-top: 10px;
+    }
+    
+    .footer-links a {
+      color: #a83636; /* 使用主题朱砂红 */
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    
+    .footer-links a:hover {
+      color: #8a2a2a; /* 悬停加深 */
+      text-decoration: underline;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- 模态框 -->
+  <div class="modal-overlay">
+    <div class="modal">
+      <!-- Logo -->
+      <img src="image/红楼梦.png" alt="红楼梦" class="logo">
+
+      <!-- 登录方式切换 -->
+      <div class="login-title">
+        账号登录
+      </div>
+
+      <!-- 输入表单 -->
+      <form action="hongloumeng.html" method="post" onsubmit="return validateCaptcha()">
+        <div class="input-group">
+          <label for="phone">手机号</label>
+          <input type="text" id="phone" name="phone" required placeholder="请输入手机号">
+        </div>
+
+        <div class="input-group">
+          <label for="password">密码</label>
+          <input type="password" id="password" name="password" required placeholder="请输入密码">
+        </div>
+
+        <!-- 新增验证码部分 -->
+        <div class="input-group">
+          <label>验证码</label>
+          <div class="captcha-group">
+            <input type="text" id="captchaInput" class="captcha-input" required placeholder="请输入验证码" maxlength="4">
+            <div id="captchaDisplay" class="captcha-display" onclick="refreshCaptcha()" title="点击刷新"></div>
+          </div>
+        </div>
+
+        <div class="checkbox-group">
+          <input type="checkbox" id="agree" required>
+          <label for="agree">已阅读并同意不存在的协议和政策 </label>
+        </div>
+
+               <button type="submit" class="btn-login">登 录</button>
+        
+        <!-- 新增：跳转注册链接 -->
+        <div class="footer-links">
+          还没有账号？<a href="注册界面.html">立即注册</a>
+        </div>
+      </form>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 生成随机4位数字验证码
+    function generateCaptcha() {
+      let captcha = '';
+      for (let i = 0; i < 4; i++) {
+        captcha += Math.floor(Math.random() * 10);
+      }
+      return captcha;
+    }
+
+    // 刷新验证码显示
+    function refreshCaptcha() {
+      const captchaElement = document.getElementById('captchaDisplay');
+      
+      // 1. 添加点击按压效果类
+      captchaElement.classList.add('clicked');
+      
+      // 2. 添加刷新旋转动画类
+      captchaElement.classList.remove('refreshing'); // 先移除以防连续点击冲突
+      void captchaElement.offsetWidth; // 触发重绘，允许动画重新播放
+      captchaElement.classList.add('refreshing');
+
+      // 3. 生成新验证码
+      const code = generateCaptcha();
+      
+      // 稍微延迟一点更新文字，配合动画中间时刻，体验更好
+      setTimeout(() => {
+        captchaElement.innerText = code;
+        captchaElement.dataset.code = code;
+      }, 200);
+
+      // 4. 动画结束后移除类
+      setTimeout(() => {
+        captchaElement.classList.remove('clicked');
+        captchaElement.classList.remove('refreshing');
+      }, 400);
+    }
+
+    // 页面加载时初始化验证码
+    window.onload = function() {
+      refreshCaptcha();
+    };
+
+    // 简单的表单提交验证
+    function validateCaptcha() {
+      const inputCode = document.getElementById('captchaInput').value;
+      const realCode = document.getElementById('captchaDisplay').dataset.code;
+      
+      if (inputCode !== realCode) {
+        alert('验证码错误，请重新输入');
+        refreshCaptcha(); // 刷新验证码
+        document.getElementById('captchaInput').value = ''; // 清空输入框
+        return false; // 阻止表单提交
+      }
+      return true; // 允许提交
+    }
+  </script>
+
+</body>
+</html>

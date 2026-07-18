@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼梦 · 石头记</title>
+<script src="jquery-4.0.0.js"></script>
+<script src="jquery-ui.js"></script>
+<style>
+
+/* ===== 全局变量 ===== */
+:root {
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --gold-dim: rgba(201,168,76,.35);
+  --ink: #1a0c05;
+  --red-seal: #8b1a1a;
+  --parchment: #f5ead2;
+  --font-main: 'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+/* ===== 全局重置 ===== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  overflow: hidden;
+  background-color: #050201;
+  animation: fadeInPage .3s ease-out forwards;
+  font-family: var(--font-main);
+  background-image: url('image/书籍效果/桌面.png');
+  background-size: cover;
+}
+
+@keyframes fadeInPage {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ===== 3D 透视容器 ===== */
+#entry-page {
+  position: fixed;
+  inset: 0;
+  perspective: 2500px;
+}
+
+/* ===== 三片背景（使用独立切图） ===== */
+.bg-panel {
+  position: absolute;
+  top: -5%;
+  height: 110%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: transform 3.5s cubic-bezier(0.35, 0, 0.15, 1);
+}
+
+/* 左片 */
+#bg-left {
+  left: -5%;
+  width: calc(110% / 3);
+  background-image: url('image/书籍效果/大荒山无稽崖通灵宝玉（左侧）.png');
+  background-position: left center;
+  transform-origin: right center;
+  z-index: 1;
+}
+/* 中片 */
+#bg-center {
+  left: calc(-5% + 110% / 3);
+  width: calc(110% / 3);
+  background-image: url('image/书籍效果/《红楼梦》封面.png');
+  background-position: center center;
+  z-index: 3;
+}
+/* 右片 */
+#bg-right {
+  left: calc(-5% + 110% * 2 / 3);
+  width: calc(110% / 3);
+  background-image: url('image/书籍效果/大荒山无稽崖通灵宝玉（右侧）.png');
+  background-position: right center;
+  transform-origin: left center;
+  z-index: 1;
+}
+
+/* ===== 折叠状态 ===== */
+#bg-left.folded {
+  transform: rotateY(-170deg);
+
+}
+#bg-right.folded {
+  transform: rotateY(170deg);
+}
+
+/* ===== 折叠后背面（书页内侧） ===== */
+#bg-left::after,
+#bg-right::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #3a2010, #5a3520 20%, #4a2a15 50%, #3a2010 80%, #2a1508);
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+
+
+}
+#bg-left::after {
+  border-right: 3px solid rgba(201,168,76,.25);
+  box-shadow: inset -8px 0 30px rgba(0,0,0,.5);
+
+}
+#bg-right::after {
+  border-left: 3px solid rgba(201,168,76,.25);
+  box-shadow: inset 8px 0 30px rgba(0,0,0,.5);
+
+}
+
+
+
+/* ===== 封面点击提示 ===== */
+#bg-center.clickable {
+  cursor: pointer;
+}
+
+@keyframes hintPulse {
+  0%,100% { opacity: .35; }
+  50%     { opacity: 1; }
+}
+
+/* ===== 封面翻开动画（两阶段） ===== */
+#bg-center.cover-slide {
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1) !important;
+  transform-origin: left center;
+  transform: translateX(18.5vw) rotateY(0deg);
+  z-index: 4;
+}
+#bg-center.cover-open {
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1) !important;
+  transform: translateX(18.5vw) rotateY(-165deg);
+  opacity: 1;
+}
+
+/* ===== 右侧封面副本 ===== */
+#cover-right-copy {
+  position: absolute;
+  top: -5%;
+  height: 110%;
+  width: calc(110% / 3);
+  background-image: url('image/书籍效果/《红楼梦》封面.png');
+  background-size: auto 110%;
+  background-position: center center;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: right center;
+}
+/* 右侧副本：右移到 18.5vw，保持原图不翻转 */
+#cover-right-copy.cover-slide {
+  left: calc(-5% + 110% / 3);
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1), opacity 0.01s !important;
+  transform: translateX(18.5vw) rotateY(0deg);
+  opacity: 1;
+}
+#cover-right-copy.cover-open {
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1) !important;
+  transform: translateX(18.5vw) rotateY(0deg);
+  opacity: 1;
+}
+
+/* ===== 合上书卷动画：左移/右移回原位（1.5s 过渡） ===== */
+#bg-center.cover-slide-back {
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1) !important;
+}
+#cover-right-copy.cover-slide-back {
+  transition: transform 1.5s cubic-bezier(0.4,0,0.2,1) !important;
+}
+
+/* ===== 标题区 ===== */
+.entry-title {
+  position: absolute;
+  top: 3%; left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 10;
+  pointer-events: none;
+  width: 100%;
+  transition: opacity 0.6s ease;
+}
+.entry-title h1 img {
+  max-width: 500px;
+  height: auto;
+  filter: drop-shadow(0 0 15px rgba(201,168,76,.6)) drop-shadow(0 0 30px rgba(201,168,76,.3));
+}
+
+
+/* ========== 书页展开层 ========== */
+#book-spread {
+  position: absolute;
+  /* 两张封面宽度 = 单片宽度 × 2 */
+  width: calc(110% / 3 * 2);
+  height: 110%;
+  top: -5%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(201,168,76,.15);
+  box-shadow: 0 0 50px rgba(0,0,0,.45), 0 0 120px rgba(0,0,0,.25);
+}
+#book-spread.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 书脊 */
+#book-spread::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0; bottom: 0;
+  width: 42px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(0,0,0,.12) 25%,
+    rgba(0,0,0,.35) 50%,
+    rgba(0,0,0,.12) 75%,
+    transparent 100%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* 通用书页 */
+.book-page {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,248,225,.5), transparent 70%),
+    radial-gradient(ellipse at 70% 80%, rgba(220,200,160,.3), transparent 70%),
+    linear-gradient(135deg, #f5ead2 0%, #e8dcc0 50%, #f0e2c8 100%);
+  box-shadow: inset 0 0 80px rgba(139,69,19,.06);
+}
+
+/* 书页装饰边框 */
+.book-page::before {
+  content: '';
+  position: absolute;
+  inset: 24px;
+  border: 1px solid rgba(201,168,76,.18);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 左页 */
+.page-left {
+  padding: 50px 50px 40px 60px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 右页 */
+.page-right {
+  padding: 50px 60px 40px 50px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 页面标题 */
+.page-header {
+  text-align: center;
+  margin-bottom: 30px;
+  position: relative;
+  z-index: 2;
+}
+.page-title {
+  font-size: 26px;
+  letter-spacing: 10px;
+  color: var(--red-seal);
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(139,26,26,.1);
+}
+.page-subtitle {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: rgba(139,69,19,.4);
+}
+.page-header::after {
+  content: '';
+  display: block;
+  margin: 12px auto 0;
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201,168,76,.5), transparent);
+}
+
+/* ===== 搜索区 ===== */
+.search-section {
+  position: relative;
+  z-index: 2;
+}
+
+/* 搜索模式切换 */
+.search-toggles {
+  display: flex;
+  gap: 0;
+  margin-bottom: 18px;
+  border: 1px solid rgba(201,168,76,.25);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.search-toggle {
+  flex: 1;
+  padding: 11px 0;
+  background: transparent;
+  border: none;
+  font-family: var(--font-main);
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: rgba(139,69,19,.5);
+  cursor: pointer;
+  transition: all .35s;
+  position: relative;
+}
+.search-toggle + .search-toggle {
+  border-left: 1px solid rgba(201,168,76,.25);
+}
+.search-toggle.active {
+  background: rgba(201,168,76,.15);
+  color: var(--red-seal);
+  font-weight: 600;
+}
+.search-toggle:hover:not(.active) {
+  background: rgba(201,168,76,.05);
+  color: rgba(139,69,19,.7);
+}
+
+/* 搜索输入框 */
+.search-input-wrap {
+  position: relative;
+}
+#search-input {
+  width: 100%;
+  padding: 14px 44px 14px 18px;
+  background: rgba(255,250,235,.55);
+  border: 1px solid rgba(201,168,76,.3);
+  border-radius: 2px;
+  font-family: var(--font-main);
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: 2px;
+  outline: none;
+  transition: border-color .3s, box-shadow .3s, background .3s;
+}
+#search-input:focus {
+  border-color: rgba(201,168,76,.6);
+  box-shadow: 0 0 14px rgba(201,168,76,.15);
+  background: rgba(255,252,242,.8);
+}
+#search-input::placeholder {
+  color: rgba(139,69,19,.35);
+  letter-spacing: 2px;
+}
+
+/* 清除按钮 */
+#clear-search {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: rgba(201,168,76,.15);
+  color: rgba(139,69,19,.5);
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  display: none;
+  transition: all .3s;
+}
+#clear-search:hover {
+  background: rgba(201,168,76,.3);
+  color: var(--red-seal);
+}
+#clear-search.show {
+  display: block;
+}
+
+/* 搜索提示 */
+.search-hint {
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: rgba(139,69,19,.35);
+  line-height: 2;
+}
+.search-hint .key {
+  color: rgba(139,26,26,.5);
+  font-weight: 600;
+}
+
+/* 左页装饰 */
+.page-decoration {
+  margin-top:  300px;
+  text-align: center;
+  padding-top: 30px;
+  position: relative;
+  z-index: 2;
+}
+.page-decoration .seal {
+  display: inline-block;
+  width: 60px;
+  height: 60px;
+  line-height: 60px;
+  text-align: center;
+  background: rgba(139,26,26,.08);
+  border: 2px solid rgba(139,26,26,.2);
+  color: rgba(139,26,26,.3);
+  font-size: 22px;
+  letter-spacing: 0;
+  border-radius: 4px;
+  transform: rotate(-3deg);
+}
+.page-decoration .quote {
+  margin-top: 16px;
+  font-size: 13px;
+  letter-spacing: 4px;
+  color: rgba(139,69,19,.25);
+  line-height: 2;
+}
+
+/* ===== 结果区 ===== */
+.result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 2;
+}
+.result-title {
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: rgba(139,69,19,.6);
+}
+.result-count {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: rgba(139,69,19,.4);
+  padding: 3px 12px;
+  border: 1px solid rgba(201,168,76,.2);
+  border-radius: 2px;
+  background: rgba(201,168,76,.05);
+}
+
+/* 结果列表（可滚动） */
+.result-list {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  z-index: 2;
+  padding-right: 6px;
+  transition: opacity .2s ease;
+}
+
+/* 自定义滚动条 */
+.result-list::-webkit-scrollbar {
+  width: 5px;
+}
+.result-list::-webkit-scrollbar-track {
+  background: rgba(139,69,19,.05);
+  border-radius: 3px;
+}
+.result-list::-webkit-scrollbar-thumb {
+  background: rgba(201,168,76,.35);
+  border-radius: 3px;
+}
+.result-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(201,168,76,.55);
+}
+
+/* 单条结果 */
+.result-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 14px;
+  border-bottom: 1px solid rgba(139,69,19,.06);
+  cursor: pointer;
+  transition: all .3s;
+  position: relative;
+}
+.result-item:hover {
+  background: rgba(201,168,76,.08);
+  padding-left: 20px;
+}
+.result-item.selected {
+  background: rgba(201,168,76,.12);
+  border-left: 3px solid var(--gold);
+  padding-left: 11px;
+}
+
+/* 章节编号徽章 */
+.chap-badge {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(201,168,76,.35);
+  border-radius: 50%;
+  font-size: 14px;
+  color: var(--red-seal);
+  font-weight: 700;
+  background: rgba(201,168,76,.05);
+}
+
+.chap-info {
+  flex: 1;
+  min-width: 0;
+}
+.chap-cn {
+  font-size: 14px;
+  color: var(--red-seal);
+  letter-spacing: 3px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.chap-title {
+  font-size: 13px;
+  color: rgba(60,30,10,.65);
+  line-height: 1.7;
+  letter-spacing: 1px;
+}
+
+/* 搜索高亮 */
+.highlight {
+  background: rgba(201,168,76,.3);
+  color: var(--red-seal);
+  font-weight: 700;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* 无结果 */
+.no-results {
+  text-align: center;
+  padding: 60px 20px;
+}
+.no-results-text {
+  font-size: 17px;
+  letter-spacing: 4px;
+  color: rgba(139,69,19,.35);
+  margin-bottom: 8px;
+}
+.no-results-sub {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: rgba(139,69,19,.25);
+}
+
+/* ===== 合上书卷按钮 ===== */
+#close-book {
+  position: absolute;
+  top: 60px;
+  right: 24px;
+  z-index: 20;
+  padding: 8px 20px;
+  background: rgba(139,26,26,.08);
+  border: 1px solid rgba(139,26,26,.2);
+  color: rgba(139,26,26,.5);
+  font-family: var(--font-main);
+  font-size: 13px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all .35s;
+  border-radius: 2px;
+}
+#close-book:hover {
+  background: rgba(139,26,26,.15);
+  border-color: rgba(139,26,26,.4);
+  color: var(--red-seal);
+}
+
+/* ========== 固定定位元素 (position: fixed) ========== */
+/* 右侧“返回顶部”按钮 - 朱红印章/玉佩风格 */
+.back-to-top {
+    position: fixed;
+    bottom: 40px;
+    right: 30px;
+    z-index: 1000;
+    
+    /* 布局：竖排文字 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    
+    /*  typography */
+    font-family: var(--font-main);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    writing-mode: vertical-rl; /* 竖排 */
+    text-orientation: upright;
+    color: var(--gold-light); /* 描金文字 */
+    
+    /* 外观：朱红印章/玉佩质感 */
+    width: 44px;
+    height: 110px;
+    padding: 12px 0;
+    background: linear-gradient(135deg, #7a1e1e 0%, #520e0e 100%); /* 深红渐变 */
+    border: 1px solid rgba(201, 168, 76, 0.3); /* 金色细边 */
+    border-radius: 22px; /* 大圆角，形成椭圆玉牌感 */
+    
+    /* 光影：模拟玉石温润感 */
+    box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.6), /* 内阴影增加厚度感 */
+        0 4px 10px rgba(0, 0, 0, 0.5),  /* 投影 */
+        0 0 0 1px rgba(70, 10, 10, 0.5); /* 外轮廓 */
+        
+    /* 动画过渡 */
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0.85;
+}
+
+/* 顶部装饰：模拟穿绳孔或云纹 */
+.back-to-top::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(201, 168, 76, 0.2);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* 底部装饰：简单的流线纹 */
+.back-to-top::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    width: 1px;
+    height: 15px;
+    background: linear-gradient(to bottom, transparent, rgba(201, 168, 76, 0.4), transparent);
+}
+
+/* 悬停效果：金玉满堂，流光溢彩 */
+.back-to-top:hover {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02); /* 上浮并微放大 */
+    background: linear-gradient(135deg, #922626 0%, #6b1414 100%); /* 变亮 */
+    border-color: var(--gold);
+    color: #fff; /* 文字变亮白 */
+    text-shadow: 0 0 5px var(--gold);
+    
+    /* 增强发光 */
+    box-shadow: 
+        inset 0 0 15px rgba(0,0,0,0.4),
+        0 10px 25px rgba(0, 0, 0, 0.6),
+        0 0 15px rgba(201, 168, 76, 0.3); /* 金色光晕 */
+}
+
+/* 点击时的微反馈 */
+.back-to-top:active {
+    transform: translateY(-2px) scale(0.98);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+</style>
+</head>
+<body>
+  <!-- 固定定位元素展示 -->
+    <a href="hongloumeng.html" class="back-to-top" title="回顶">溯源</a>
+
+<audio id="bgm" src="audio/行于繁花侧畔.mp3" autoplay loop></audio>
+
+<!-- =============== 进入页主容器 =============== -->
+<div id="entry-page">
+
+  <!-- 背景三片 -->
+  <div class="bg-panel" id="bg-left"></div>
+  <div class="bg-panel" id="bg-center"></div>
+  <div class="bg-panel" id="bg-right"></div>
+
+  <!-- 右侧封面副本（封面翻开时镜像到右边） -->
+  <div id="cover-right-copy"></div>
+
+  <!-- 标题 -->
+  <div class="entry-title" id="entry-title">
+    <h1><img src="image/红楼梦.png" alt="红楼梦" draggable="false"/></h1>
+  </div>
+
+
+
+  <!-- ===== 书页展开层 ===== -->
+  <div id="book-spread">
+
+    <!-- 左页：搜索 -->
+    <div class="book-page page-left">
+      <div class="page-header">
+        <div class="page-title">红楼目录</div>
+        <div class="page-subtitle">SEARCH THE 120 CHAPTERS</div>
+      </div>
+
+      <div class="search-section">
+        <div class="search-toggles">
+          <button class="search-toggle active" data-mode="number">按回目</button>
+          <button class="search-toggle" data-mode="title">按章名</button>
+        </div>
+        <div class="search-input-wrap">
+          <input type="text" id="search-input" placeholder="输入章节号或章节名称...">
+          <button id="clear-search" title="清除">&times;</button>
+        </div>
+        <div class="search-hint" id="search-hint">
+          <span class="key">按回目</span>：输入数字（如 <span class="key">3</span>）或中文回目（如 <span class="key">第三回</span>）<br>
+          <span class="key">按章名</span>：输入章节名称中的关键词（如 <span class="key">黛玉</span>）
+        </div>
+      </div>
+
+      <div class="page-decoration">
+        <div class="seal">石头记</div>
+        <div class="quote">
+          满纸荒唐言<br>
+          一把辛酸泪<br>
+          都云作者痴<br>
+          谁解其中味
+        </div>
+      </div>
+    </div>
+
+    <!-- 右页：结果 -->
+    <div class="book-page page-right">
+      <button id="close-book">合上书卷</button>
+
+      <div class="page-header">
+        <div class="page-title">检索结果</div>
+        <div class="page-subtitle">CHAPTER RESULTS</div>
+      </div>
+
+      <div class="result-header">
+        <div class="result-title">回目一览</div>
+        <div class="result-count" id="result-count">共 120 回</div>
+      </div>
+
+      <div class="result-list" id="result-list">
+        <!-- JS 动态填充 -->
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+$(function () {
+
+  /* ========== 120回目录数据 ========== */
+  var chapters = [
+{n:1,c:"\u7b2c\u4e00\u56de",t:"\u7504\u58eb\u9690\u68a6\u5e7b\u8bc6\u901a\u7075 \u8d3e\u96e8\u6751\u98ce\u5c18\u6000\u95fa\u79c0"},
+{n:2,c:"\u7b2c\u4e8c\u56de",t:"\u8d3e\u592b\u4eba\u4ed9\u901d\u626c\u5dde\u57ce \u51b7\u5b50\u5174\u6f14\u8bf4\u8363\u56fd\u5e9c"},
+{n:3,c:"\u7b2c\u4e09\u56de",t:"\u8d3e\u96e8\u6751\u5924\u7f18\u590d\u65e7\u804c \u6797\u9edb\u7389\u629b\u7236\u8fdb\u4eac\u90fd"},
+{n:4,c:"\u7b2c\u56db\u56de",t:"\u8584\u547d\u5973\u504f\u9022\u8584\u547d\u90ce \u846b\u82a6\u50e7\u4e71\u5224\u846b\u82a6\u6848"},
+{n:5,c:"\u7b2c\u4e94\u56de",t:"\u6e38\u5e7b\u5883\u6307\u8ff7\u5341\u4e8c\u9497 \u996e\u4ed9\u9184\u66f2\u6f14\u7ea2\u697c\u68a6"},
+{n:6,c:"\u7b2c\u516d\u56de",t:"\u8d3e\u5b9d\u7389\u521d\u8bd5\u4e91\u96e8\u60c5 \u5218\u5173\u59e5\u4e00\u8fdb\u8363\u56fd\u5e9c"},
+{n:7,c:"\u7b2c\u4e03\u56de",t:"\u9001\u5bab\u82b1\u8d3e\u7429\u620f\u7199\u51e4 \u5bb4\u5b81\u5e9c\u5b9d\u7389\u4f1a\u79e6\u949f"},
+{n:8,c:"\u7b2c\u516b\u56de",t:"\u6bd4\u901a\u7075\u91d1\u83ba\u5fae\u9732\u610f \u63a2\u5b9d\u9497\u9edb\u7389\u534a\u542b\u9178"},
+{n:9,c:"\u7b2c\u4e5d\u56de",t:"\u604b\u98ce\u6d41\u60c5\u53cb\u5165\u5bb6\u585e \u8d77\u5acc\u7591\u987d\u7ae5\u95f9\u5b66\u5802"},
+{n:10,c:"\u7b2c\u5341\u56de",t:"\u91d1\u5be1\u5987\u8d2a\u5229\u6743\u53d7\u8fb1 \u5f20\u592a\u533b\u8bba\u75c5\u7ec6\u7a77\u6e90"},
+{n:11,c:"\u7b2c\u5341\u4e00\u56de",t:"\u5e86\u5bff\u8fb0\u5b81\u5e9c\u6392\u5bb6\u5bb4 \u89c1\u7199\u51e4\u8d3e\u745e\u8d77\u6deb\u5fc3"},
+{n:12,c:"\u7b2c\u5341\u4e8c\u56de",t:"\u738b\u7199\u51e4\u6bd2\u8bbe\u76f8\u601d\u5c40 \u8d3e\u5929\u7965\u6b63\u7167\u98ce\u6708\u9274"},
+{n:13,c:"\u7b2c\u5341\u4e09\u56de",t:"\u79e6\u53ef\u537f\u6b7b\u5c01\u9f99\u7981\u5c09 \u738b\u7199\u51e4\u537f\u7406\u5b81\u56fd\u5e9c"},
+{n:14,c:"\u7b2c\u5341\u56db\u56de",t:"\u6797\u5982\u6d77\u6350\u9986\u626c\u5dde\u57ce \u8d3e\u5b9d\u7389\u8def\u8c12\u5317\u9759\u738b"},
+{n:15,c:"\u7b2c\u5341\u4e94\u56de",t:"\u738b\u51e4\u59d0\u5f04\u6743\u94c1\u69db\u5bfa \u79e6\u9cb8\u537f\u5f97\u8da3\u9990\u5934\u5eb5"},
+{n:16,c:"\u7b2c\u5341\u516d\u56de",t:"\u8d3e\u5143\u6625\u624d\u9009\u51e4\u85fb\u5bab \u79e6\u9cb8\u537f\u592d\u901d\u9ec4\u6cc9\u8def"},
+{n:17,c:"\u7b2c\u5341\u4e03\u56de",t:"\u5927\u89c2\u56ed\u8bd5\u624d\u9898\u5bf9\u989d"},
+{n:18,c:"\u7b2c\u5341\u516b\u56de",t:"\u8363\u56fd\u5e9c\u5f52\u7701\u5e86\u5143\u5bb5"},
+{n:19,c:"\u7b2c\u5341\u4e5d\u56de",t:"\u60c5\u5207\u5207\u826f\u5bb5\u82b1\u89e3\u8bed \u610f\u7ef5\u7ef5\u9759\u65e5\u7389\u751f\u9999"},
+{n:20,c:"\u7b2c\u4e8c\u5341\u56de",t:"\u738b\u7199\u51e4\u6b63\u8a00\u5f39\u59d2\u610f \u6797\u9edb\u7389\u4f56\u8bed\u8c11\u5a07\u97f3"},
+{n:21,c:"\u7b2c\u4e8c\u5341\u4e00\u56de",t:"\u8d24\u88ad\u4eba\u5a07\u55d4\u7b94\u5b9d\u7389 \u4f56\u5e73\u513f\u8f6f\u8bed\u6551\u8d3e\u7429"},
+{n:22,c:"\u7b2c\u4e8c\u5341\u4e8c\u56de",t:"\u542c\u66f2\u6587\u5b9d\u7389\u609f\u7985\u673a \u5236\u706f\u8c1c\u8d3e\u653f\u60b2\u8c94\u8bed"},
+{n:23,c:"\u7b2c\u4e8c\u5341\u4e09\u56de",t:"\u897f\u53a2\u8bb0\u5999\u8bcd\u901a\u620f\u8bed \u7261\u4e39\u4ead\u8273\u66f2\u8b66\u82b3\u5fc3"},
+{n:24,c:"\u7b2c\u4e8c\u5341\u56db\u56de",t:"\u9189\u91d1\u521a\u8f7b\u8d22\u5c1a\u4e49\u4fa0 \u75f4\u5973\u513f\u9057\u5e15\u60f9\u76f8\u601d"},
+{n:25,c:"\u7b2c\u4e8c\u5341\u4e94\u56de",t:"\u9b47\u9b54\u6cd5\u53d4\u5ac2\u9022\u4e94\u9b3c \u901a\u7075\u7389\u8499\u853d\u9047\u53cc\u771f"},
+{n:26,c:"\u7b2c\u4e8c\u5341\u516d\u56de",t:"\u8702\u8170\u6865\u8bbe\u8a00\u4f20\u5fc3\u4e8b \u6f47\u6e58\u9986\u6625\u56f0\u53d1\u5e7d\u60c5"},
+{n:27,c:"\u7b2c\u4e8c\u5341\u4e03\u56de",t:"\u6ef4\u7fe0\u4ead\u6768\u5983\u620f\u5f69\u8770 \u57cb\u9999\u51b3\u98de\u71d5\u6ed1\u6b8b\u7ea2"},
+{n:28,c:"\u7b2c\u4e8c\u5341\u516b\u56de",t:"\u848b\u7389\u83fd\u60c5\u8d60\u8332\u9999\u7f57 \u859b\u5b9d\u9497\u7f9e\u7b3c\u7ea2\u9e9d\u4e32"},
+{n:29,c:"\u7b2c\u4e8c\u5341\u4e5d\u56de",t:"\u4eab\u798f\u4eba\u798f\u6df1\u8fd8\u79b7\u798f \u75f4\u60c5\u5973\u60c5\u91cd\u6108\u659f\u60c5"},
+{n:30,c:"\u7b2c\u4e09\u5341\u56de",t:"\u5b9d\u9497\u501f\u6247\u673a\u5e26\u53cc\u6572 \u9f84\u5b98\u5212\u8537\u75f4\u53ca\u5c40\u5916"},
+{n:31,c:"\u7b2c\u4e09\u5341\u4e00\u56de",t:"\u6495\u6247\u5b50\u4f5c\u5343\u91d1\u4e00\u7b11 \u56e0\u9e92\u9e9f\u4f0f\u767d\u9996\u53cc\u661f"},
+{n:32,c:"\u7b2c\u4e09\u5341\u4e8c\u56de",t:"\u8bc9\u80ba\u8151\u5fc3\u8ff7\u6d3b\u5b9d\u7389 \u542b\u803b\u8fb1\u60c5\u70c8\u6b7b\u91d1\u949e"},
+{n:33,c:"\u7b2c\u4e09\u5341\u4e09\u56de",t:"\u624b\u8db3\u7736\u7736\u5c0f\u52a8\u5507\u820c \u4e0d\u8096\u79cd\u79cd\u5927\u627f\u7b2e\u631e"},
+{n:34,c:"\u7b2c\u4e09\u5341\u56db\u56de",t:"\u60c5\u4e2d\u60c5\u56e0\u60c5\u611f\u59b9\u59b9 \u9519\u91cc\u9519\u4ee5\u9519\u52b8\u54e5\u54e5"},
+{n:35,c:"\u7b2c\u4e09\u5341\u4e94\u56de",t:"\u767d\u7389\u949e\u4eb2\u5c1d\u83b2\u53f6\u7fb9 \u9ec4\u91d1\u83ba\u5de7\u7ed3\u6885\u82b1\u7edc"},
+{n:36,c:"\u7b2c\u4e09\u5341\u516d\u56de",t:"\u7ee3\u9e2d\u9e2f\u68a6\u5146\u7edb\u82b8\u8f69 \u8bc6\u5206\u5b9a\u60c5\u609f\u68a8\u9999\u9662"},
+{n:37,c:"\u7b2c\u4e09\u5341\u4e03\u56de",t:"\u79cb\u723d\u6bdf\u5076\u7ed3\u6d77\u68e0\u793e \u8821\u829c\u82d1\u591c\u62df\u83ca\u82b1\u9898"},
+{n:38,c:"\u7b2c\u4e09\u5341\u516b\u56de",t:"\u6797\u6f47\u6e58\u9b41\u593a\u83ca\u82b1\u8bd7 \u859b\u8821\u829c\u8bbd\u548c\u87f9\u87f9\u548f"},
+{n:39,c:"\u7b2c\u4e09\u5341\u4e5d\u56de",t:"\u6751\u59e5\u59e5\u662f\u4fe1\u53e3\u5f00\u5408 \u60c5\u54e5\u54e5\u504f\u5bfb\u6839\u7a76\u5e95"},
+{n:40,c:"\u7b2c\u56db\u5341\u56de",t:"\u53f2\u592a\u541b\u4e24\u5bb4\u5927\u89c2\u56ed \u91d1\u9e2d\u9e2f\u4e09\u5ba3\u7259\u724c\u4ee4"},
+{n:41,c:"\u7b2c\u56db\u5341\u4e00\u56de",t:"\u680a\u7fe0\u5eb5\u8336\u54c1\u6885\u82b1\u96ea \u6021\u7ea2\u9662\u52ab\u9047\u6bcd\u8757\u866b"},
+{n:42,c:"\u7b2c\u56db\u5341\u4e8c\u56de",t:"\u8821\u829c\u541b\u5170\u8a00\u89e3\u7591\u7656 \u6f47\u6e58\u5b50\u96c5\u8c34\u8865\u4f59\u9999"},
+{n:43,c:"\u7b2c\u56db\u5341\u4e09\u56de",t:"\u95f2\u53d6\u4e50\u5076\u6512\u91d1\u5e86\u5bff \u4e0d\u4e86\u60c5\u6682\u64ae\u571f\u4e3a\u9999"},
+{n:44,c:"\u7b2c\u56db\u5341\u56db\u56de",t:"\u53d8\u751f\u4e0d\u6d4b\u51e4\u59d0\u6cfc\u918b \u559c\u51fa\u671b\u5916\u5e73\u513f\u7406\u5986"},
+{n:45,c:"\u7b2c\u56db\u5341\u4e94\u56de",t:"\u91d1\u5170\u5951\u4e92\u5256\u91d1\u5170\u8bed \u98ce\u96e8\u5915\u95f7\u5236\u98ce\u96e8\u8bcd"},
+{n:46,c:"\u7b2c\u56db\u5341\u516d\u56de",t:"\u5c34\u5c2c\u4eba\u96be\u514d\u5c34\u5c2c\u4e8b \u9e2d\u9e2f\u5973\u8a93\u7edd\u9e2d\u9e2f\u5076"},
+{n:47,c:"\u7b2c\u56db\u5341\u4e03\u56de",t:"\u5446\u9738\u738b\u8c03\u60c5\u906d\u82e6\u6253 \u51b7\u90ce\u541b\u60e7\u7978\u8d70\u4ed6\u4e61"},
+{n:48,c:"\u7b2c\u56db\u5341\u516b\u56de",t:"\u6ee5\u60c5\u4eba\u60c5\u8bef\u601d\u6e38\u827a \u6155\u96c5\u5973\u96c5\u96c6\u82e6\u541f\u8bd7"},
+{n:49,c:"\u7b2c\u56db\u5341\u4e5d\u56de",t:"\u7403\u7483\u4e16\u754c\u767d\u96ea\u7ea2\u6885 \u8102\u7c89\u9999\u5a03\u5272\u8165\u5544\u819b"},
+{n:50,c:"\u7b2c\u4e94\u5341\u56de",t:"\u82a6\u96ea\u5eb5\u4e89\u8054\u5373\u666f\u8bd7 \u6696\u9999\u577d\u96c5\u5236\u6625\u706f\u8c1c"},
+{n:51,c:"\u7b2c\u4e94\u5341\u4e00\u56de",t:"\u859b\u5c0f\u59b9\u65b0\u7f16\u6000\u53e4\u8bd7 \u80e1\u5eb8\u533b\u4e71\u7528\u864e\u72fc\u836f"},
+{n:52,c:"\u7b2c\u4e94\u5341\u4e8c\u56de",t:"\u4f56\u5e73\u513f\u60c5\u63a9\u867e\u987b\u956b \u52c7\u6674\u96ef\u75c5\u8865\u96c0\u91d1\u88d8"},
+{n:53,c:"\u7b2c\u4e94\u5341\u4e09\u56de",t:"\u5b81\u56fd\u5e9c\u9664\u5915\u796d\u5b97\u7960 \u8363\u56fd\u5e9c\u5143\u5bb5\u5f00\u591c\u5bb4"},
+{n:54,c:"\u7b2c\u4e94\u5341\u56db\u56de",t:"\u53f2\u592a\u541b\u7834\u9648\u8150\u65e7\u5957 \u738b\u7199\u51e4\u6548\u620f\u5f69\u6591\u8863"},
+{n:55,c:"\u7b2c\u4e94\u5341\u4e94\u56de",t:"\u8fb1\u4eb2\u5973\u611a\u59be\u4e89\u95f2\u6c14 \u6b3a\u5e7c\u4e3b\u5201\u5974\u84c4\u9669\u5fc3"},
+{n:56,c:"\u7b2c\u4e94\u5341\u516d\u56de",t:"\u654f\u63a2\u6625\u5174\u5229\u9664\u5bbf\u5f0a \u65f6\u5b9d\u9497\u5c0f\u60e0\u5168\u5927\u4f53"},
+{n:57,c:"\u7b2c\u4e94\u5341\u4e03\u56de",t:"\u6167\u7d2b\u9e43\u60c5\u8f9e\u8bd5\u5fd9\u7389 \u6148\u5a40\u5988\u7231\u8bed\u6170\u75f4\u9893"},
+{n:58,c:"\u7b2c\u4e94\u5341\u516b\u56de",t:"\u674f\u5b50\u9634\u5047\u51e4\u6ce3\u865a\u51f0 \u831c\u7eb1\u7a97\u771f\u60c5\u63ee\u75f4\u7406"},
+{n:59,c:"\u7b2c\u4e94\u5341\u4e5d\u56de",t:"\u67f3\u53f6\u6e1a\u8fb9\u55d4\u83ba\u54d2\u71d5 \u7edb\u4e91\u8f69\u91cc\u53ec\u5c06\u98de\u7b26"},
+{n:60,c:"\u7b2c\u516d\u5341\u56de",t:"\u8309\u8389\u7c89\u66ff\u53bb\u8537\u8587\u7850 \u73ab\u7470\u9732\u5f15\u6765\u832f\u82d5\u971c"},
+{n:61,c:"\u7b2c\u516d\u5341\u4e00\u56de",t:"\u6295\u9f20\u5fcc\u5668\u5b9d\u7389\u7792\u8d43 \u5224\u5192\u51b3\u72f1\u5e73\u513f\u884c\u6743"},
+{n:62,c:"\u7b2c\u516d\u5341\u4e8c\u56de",t:"\u61a8\u6e58\u4e91\u9189\u7720\u828d\u836f\u88f0 \u5446\u9999\u83b1\u60c5\u89e3\u77f3\u69b4\u88d9"},
+{n:63,c:"\u7b2c\u516d\u5341\u4e09\u56de",t:"\u5bff\u6021\u7ea2\u7fa4\u82b3\u5f00\u591c\u5bb4 \u6b7b\u91d1\u4e39\u72ec\u8273\u7406\u4eb2\u4e27"},
+{n:64,c:"\u7b2c\u516d\u5341\u56db\u56de",t:"\u5e7d\u6dd1\u5973\u60b2\u9898\u4e94\u7f8e\u541f \u6d6a\u8361\u5b50\u60c5\u9057\u4e5d\u9f99\u73ee"},
+{n:65,c:"\u7b2c\u516d\u5341\u4e94\u56de",t:"\u8d3e\u4e8c\u820d\u5077\u5a36\u5c24\u4e8c\u59e8 \u5c24\u4e09\u59d0\u601d\u5ac1\u67f3\u4e8c\u90ce"},
+{n:66,c:"\u7b2c\u516d\u5341\u516d\u56de",t:"\u60c5\u5c0f\u59b9\u803b\u60c5\u5f52\u5730\u5e9c \u51b7\u4e8c\u90ce\u4e00\u51b7\u5165\u7a7a\u95e8"},
+{n:67,c:"\u7b2c\u516d\u5341\u4e03\u56de",t:"\u89c1\u571f\u4eea\u9890\u537f\u601d\u6545\u91cc \u95fb\u79d8\u4e8b\u51e4\u59d0\u8baf\u5bb6\u7ae5"},
+{n:68,c:"\u7b2c\u516d\u5341\u516b\u56de",t:"\u5c24\u4e8c\u59d0\u82e6\u5f85\u5165\u8363\u5e9c \u738b\u7199\u51e4\u5f04\u6743\u8d5a\u4e8c\u59d0"},
+{n:69,c:"\u7b2c\u516d\u5341\u4e5d\u56de",t:"\u5f04\u5c0f\u5de7\u7528\u501f\u5251\u6740\u4eba \u89c9\u5927\u9650\u541e\u751f\u91d1\u81ea\u901d"},
+{n:70,c:"\u7b2c\u4e03\u5341\u56de",t:"\u6797\u9edb\u7389\u91cd\u5efa\u6843\u82b1\u793e \u53f2\u6e58\u4e91\u5076\u586b\u67f3\u7d6e\u8bcd"},
+{n:71,c:"\u7b2c\u4e03\u5341\u4e00\u56de",t:"\u5acc\u9699\u4eba\u6709\u5fc3\u751f\u5acc\u9699 \u9e2d\u9e2f\u5973\u65e0\u610f\u9047\u9e2d\u9e2f"},
+{n:72,c:"\u7b2c\u4e03\u5341\u4e8c\u56de",t:"\u738b\u7199\u51e4\u6043\u5f3a\u7f9e\u8bf4\u75c5 \u6765\u65fa\u5987\u501a\u52bf\u9738\u6210\u4eb2"},
+{n:73,c:"\u7b2c\u4e03\u5341\u4e09\u56de",t:"\u75f4\u4e2b\u5934\u8bef\u62fe\u7ee3\u6625\u56ca \u61d8\u5c0f\u59d0\u4e0d\u95ee\u7d2f\u91d1\u51e4"},
+{n:74,c:"\u7b2c\u4e03\u5341\u56db\u56de",t:"\u60d1\u5978\u8c2e\u6284\u68c0\u5927\u89c2\u56ed \u77e2\u5b64\u4ecb\u675c\u7edd\u5b81\u56fd\u5e9c"},
+{n:75,c:"\u7b2c\u4e03\u5341\u4e94\u56de",t:"\u5f00\u591c\u5bb4\u5f02\u5146\u53d1\u60b2\u97f3 \u8d4f\u4e2d\u79cb\u65b0\u8bcd\u5f97\u4f73\u8c54"},
+{n:76,c:"\u7b2c\u4e03\u5341\u516d\u56de",t:"\u51f8\u78a7\u5802\u54c1\u7b1b\u611f\u51c4\u6e05 \u51f9\u6676\u9986\u8054\u8bd7\u60b2\u5bc2\u5bde"},
+{n:77,c:"\u7b2c\u4e03\u5341\u4e03\u56de",t:"\u4f56\u4e22\u9b1f\u62b1\u5c48\u592d\u98ce\u6d41 \u7f8e\u4f18\u4f36\u65ac\u60c5\u5f52\u6c34\u6708"},
+{n:78,c:"\u7b2c\u4e03\u5341\u516b\u56de",t:"\u8001\u5b66\u58eb\u95f2\u5f81\u59dd\u5a43\u8bcd \u75f4\u516c\u5b50\u675c\u64b0\u8299\u84c9\u8bd4"},
+{n:79,c:"\u7b2c\u4e03\u5341\u4e5d\u56de",t:"\u859b\u6587\u9f99\u6094\u5a36\u6cb3\u4e1c\u72ee \u8d3e\u8fce\u6625\u8bef\u5ac1\u4e2d\u5c71\u72fc"},
+{n:80,c:"\u7b2c\u516b\u5341\u56de",t:"\u7f8e\u9999\u83b1\u5c48\u53d7\u8d2a\u592b\u68d2 \u738b\u9053\u58eb\u80e1\u8bc2\u5912\u5987\u65b9"},
+{n:81,c:"\u7b2c\u516b\u5341\u4e00\u56de",t:"\u5360\u65fa\u76f8\u56db\u7f8e\u9493\u6e38\u9c7c \u5949\u4e25\u8bcd\u4e24\u756a\u5165\u5bb6\u585e"},
+{n:82,c:"\u7b2c\u516b\u5341\u4e8c\u56de",t:"\u8001\u5b66\u7a76\u8bb2\u4e49\u8b66\u987d\u5fc3 \u75c5\u6f47\u6e58\u75f4\u9b42\u60ca\u5669\u68a6"},
+{n:83,c:"\u7b2c\u516b\u5341\u4e09\u56de",t:"\u7701\u5bab\u95f5\u8d3e\u5143\u5983\u67d3\u6063 \u95f9\u95fa\u9603\u859b\u5b9d\u9497\u541e\u58f0"},
+{n:84,c:"\u7b2c\u516b\u5341\u56db\u56de",t:"\u63a2\u6625\u98ce\u51e4\u59d0\u5bdf\u7406\u5bb6 \u9047\u8352\u5e74\u5e73\u513f\u65bd\u5584\u4e3e"},
+{n:85,c:"\u7b2c\u516b\u5341\u4e94\u56de",t:"\u8d3e\u5b58\u5468\u62a5\u5347\u90ce\u4e2d\u4efb \u859b\u6587\u8d77\u590d\u60f9\u653e\u6d41\u5211"},
+{n:86,c:"\u7b2c\u516b\u5341\u516d\u56de",t:"\u53d7\u79c1\u8d3f\u8001\u5b98\u7ffb\u6848\u724d \u5bc4\u95f2\u60c5\u6dd1\u5973\u89e3\u7434\u4e66"},
+{n:87,c:"\u7b2c\u516b\u5341\u4e03\u56de",t:"\u611f\u79cb\u58f0\u629a\u7434\u60b2\u5f80\u4e8b \u5750\u7985\u5bc2\u8d70\u706b\u5165\u90aa\u9b54"},
+{n:88,c:"\u7b2c\u516b\u5341\u516b\u56de",t:"\u535a\u5ead\u6b22\u5b9d\u7389\u8d5e\u5b64\u513f \u6b63\u5bb6\u6cd5\u8d3e\u73cd\u97ad\u608d\u4ec6"},
+{n:89,c:"\u7b2c\u516b\u5341\u4e5d\u56de",t:"\u4eba\u4ea1\u7269\u5728\u516c\u5b50\u586b\u8bcd \u86c7\u5f71\u676f\u5f13\u9890\u537f\u7edd\u7c92"},
+{n:90,c:"\u7b2c\u4e5d\u5341\u56de",t:"\u5931\u7ef5\u8863\u8d2b\u5973\u8010\u55d6\u5632 \u9001\u679c\u54c1\u5c0f\u90ce\u60ca\u53c0\u6d4b"},
+{n:91,c:"\u7b2c\u4e5d\u5341\u4e00\u56de",t:"\u7eb5\u6deb\u5fc3\u5b9d\u8e0f\u5de5\u8bbe\u8ba1 \u5e03\u7591\u9635\u5b9d\u7389\u5984\u8c08\u7985"},
+{n:92,c:"\u7b2c\u4e5d\u5341\u4e8c\u56de",t:"\u8bc4\u5973\u4f20\u5de7\u59d0\u6155\u8d24\u826f \u73a9\u6bcd\u73e0\u8d3e\u653f\u53c2\u805a\u6563"},
+{n:93,c:"\u7b2c\u4e5d\u5341\u4e09\u56de",t:"\u7504\u5bb6\u4ec6\u6295\u9760\u8d3e\u5bb6\u95e8 \u6c34\u6708\u5eb5\u6380\u7ffb\u98ce\u6708\u6848"},
+{n:94,c:"\u7b2c\u4e5d\u5341\u56db\u56de",t:"\u5bb4\u6d77\u68e0\u8d3e\u6bcd\u8d4f\u82b1\u5996 \u5931\u5b9d\u7389\u901a\u7075\u77e5\u5947\u7978"},
+{n:95,c:"\u7b2c\u4e5d\u5341\u4e94\u56de",t:"\u56e0\u8ba9\u6210\u5b9e\u5143\u5983\u85a8\u901d \u4ee5\u5047\u6df7\u771f\u5b9d\u7389\u75af\u98a0"},
+{n:96,c:"\u7b2c\u4e5d\u5341\u516d\u56de",t:"\u7792\u6d88\u606f\u51e4\u59d0\u8bbe\u5947\u8c0b \u6cc4\u673a\u5173\u9890\u513f\u8ff7\u672c\u6027"},
+{n:97,c:"\u7b2c\u4e5d\u5341\u4e03\u56de",t:"\u6797\u9edb\u7389\u711a\u7a3f\u65ad\u75f4\u60c5 \u859b\u5b9d\u9497\u51fa\u95fa\u6210\u5927\u793c"},
+{n:98,c:"\u7b2c\u4e5d\u5341\u516b\u56de",t:"\u82e6\u7edb\u73e0\u9b42\u5f52\u79bb\u6068\u5929 \u75c5\u795e\u744b\u6cea\u6d12\u76f8\u601d\u5730"},
+{n:99,c:"\u7b2c\u4e5d\u5341\u4e5d\u56de",t:"\u5b88\u5b98\u7b93\u6076\u5974\u540c\u7834\u4f8b \u9605\u90b1\u62a5\u8001\u8205\u81ea\u62c5\u60ca"},
+{n:100,c:"\u7b2c\u4e00\u3007\u3007\u56de",t:"\u7834\u597d\u4e8b\u9999\u83b2\u7ed3\u6df1\u6068 \u60b2\u8fdc\u5ac1\u5b9d\u7389\u611f\u79bb\u60c5"},
+{n:101,c:"\u7b2c\u4e00\u3007\u4e00\u56de",t:"\u5927\u89c2\u56ed\u6708\u591c\u611f\u5e7d\u9b42 \u6563\u82b1\u5bfa\u795e\u7b7e\u60ca\u5f02\u5146"},
+{n:102,c:"\u7b2c\u4e00\u3007\u4e8c\u56de",t:"\u5b81\u56fd\u5e9c\u9aa8\u8089\u75c5\u707e\u796e \u5927\u89c2\u56ed\u7b26\u6c34\u9a71\u5996\u5b7d"},
+{n:103,c:"\u7b2c\u4e00\u3007\u4e09\u56de",t:"\u65bd\u6bd2\u8ba1\u91d1\u6842\u81ea\u711a\u8eab \u6634\u771f\u7985\u96e8\u6751\u7a7a\u9047\u65e7"},
+{n:104,c:"\u7b2c\u4e00\u3007\u56db\u56de",t:"\u9189\u91d1\u521a\u5c0f\u9cc1\u751f\u5927\u6d6a \u75f4\u516c\u5b50\u4f59\u75db\u89e6\u524d\u60c5"},
+{n:105,c:"\u7b2c\u4e00\u3007\u4e94\u56de",t:"\u9526\u8863\u519b\u67e5\u6284\u5b81\u56fd\u5e9c \u9cc2\u9a6c\u4f7f\u5f39\u52be\u5e73\u5b89\u5dde"},
+{n:106,c:"\u7b2c\u4e00\u3007\u516d\u56de",t:"\u738b\u7199\u51e4\u81f4\u7978\u62b1\u7f9e\u60ed \u8d3e\u592a\u541b\u7977\u5929\u6d88\u7978\u60a3"},
+{n:107,c:"\u7b2c\u4e00\u3007\u4e03\u56de",t:"\u6563\u4f59\u8d44\u8d3e\u6bcd\u660e\u5927\u4e49 \u590d\u4e16\u804c\u653f\u8001\u6c90\u5929\u6069"},
+{n:108,c:"\u7b2c\u4e00\u3007\u516b\u56de",t:"\u5f3a\u6b22\u7b11\u8821\u829c\u5e86\u751f\u8fb0 \u6b7b\u7f20\u7ef5\u6f47\u6e58\u95fb\u9b3c\u54ed"},
+{n:109,c:"\u7b2c\u4e00\u3007\u4e5d\u56de",t:"\u5019\u82b3\u9b42\u4e94\u513f\u627f\u9519\u7231 \u8fd8\u5b7d\u503a\u8fce\u5973\u8fd4\u771f\u5143"},
+{n:110,c:"\u7b2c\u4e00\u4e00\u3007\u56de",t:"\u53f2\u592a\u541b\u5bff\u7ec8\u5f52\u5730\u5e9c \u738b\u51e4\u59d0\u529b\u8bc7\u5931\u4eba\u5fc3"},
+{n:111,c:"\u7b2c\u4e00\u4e00\u4e00\u56de",t:"\u53f2\u6e58\u4e91\u629a\u7434\u60b2\u5f80\u4e8b \u9e2d\u9e2f\u5973\u6bae\u4e3b\u767b\u592a\u865a"},
+{n:112,c:"\u7b2c\u4e00\u4e00\u4e8c\u56de",t:"\u6d3b\u5197\u5b7d\u5999\u59d1\u906d\u5927\u52ab \u6b7b\u96c0\u4ec7\u8d75\u59be\u8d74\u5192\u66f9"},
+{n:113,c:"\u7b2c\u4e00\u4e00\u4e09\u56de",t:"\u5fcf\u5bbf\u5197\u51e4\u59d0\u6258\u6751\u5987 \u91ca\u65e7\u61be\u60c5\u5a62\u611f\u75f4\u90ce"},
+{n:114,c:"\u7b2c\u4e00\u4e00\u56db\u56de",t:"\u738b\u7199\u51e4\u5386\u5e7b\u8fd4\u91d1\u9675 \u7504\u5e94\u5609\u8499\u6069\u8fd8\u7389\u9614"},
+{n:115,c:"\u7b2c\u4e00\u4e00\u4e94\u56de",t:"\u60d1\u504f\u79c1\u60dc\u6625\u77e2\u7d20\u5fd7 \u8bc1\u540c\u7c7b\u5b9d\u7389\u5931\u76f8\u77e5"},
+{n:116,c:"\u7b2c\u4e00\u4e00\u516d\u56de",t:"\u5f97\u901a\u7075\u5e7b\u5883\u609f\u4ed9\u7f18 \u9001\u6148\u67e9\u6545\u4e61\u5168\u5b5d\u9053"},
+{n:117,c:"\u7b2c\u4e00\u4e00\u4e03\u56de",t:"\u963b\u8d85\u51e1\u4f73\u4eba\u53cc\u62a4\u7389 \u6b23\u805a\u515a\u6076\u5b50\u72ec\u627f\u5bb6"},
+{n:118,c:"\u7b2c\u4e00\u4e00\u516b\u56de",t:"\u8bb0\u5fae\u5acc\u8205\u5144\u6b3a\u5f31\u5973 \u60ca\u8c1c\u8bed\u59bb\u59be\u8c0f\u75f4\u4eba"},
+{n:119,c:"\u7b2c\u4e00\u4e00\u4e5d\u56de",t:"\u4e2d\u4e61\u9b41\u5b9d\u7389\u5374\u5c18\u7f18 \u6c90\u7687\u6069\u8d3e\u5bb6\u5ef6\u4e16\u6cfd"},
+{n:120,c:"\u7b2c\u4e00\u4e8c\u3007\u56de",t:"\u7504\u58eb\u9690\u8be6\u8bf4\u592a\u865a\u60c5 \u8d3e\u96e8\u6751\u5f52\u7ed3\u7ea2\u697c\u68a6"}
+  ];
+
+  /* ========== DOM 引用 ========== */
+  var $left     = $('#bg-left');
+  var $right    = $('#bg-right');
+  var $center   = $('#bg-center');
+  var $cover    = $('#cover-text');
+  var $title     = $('#entry-title');
+  var $hint      = $('#open-hint');
+  var $book      = $('#book-spread');
+  var $rightCopy = $('#cover-right-copy');
+  var $input     = $('#search-input');
+  var $clear     = $('#clear-search');
+  var $list      = $('#result-list');
+  var $count     = $('#result-count');
+  var $closeBtn  = $('#close-book');
+  var $hintText  = $('#search-hint');
+
+  var searchMode = 'number'; // 'number' | 'title'
+  var isAnimating = false;
+
+  /* ========== 阶段一：入场折叠（3.5s） ========== */
+  setTimeout(function () {
+    $left.addClass('folded');
+    $right.addClass('folded');
+    $cover.addClass('show');
+
+    /* 阶段二：折叠动画完成后隐藏左右两侧 */
+    setTimeout(function () {
+      $left.hide();
+      $right.hide();
+      $hint.addClass('show');
+      $center.addClass('clickable');
+    }, 3500);
+  }, 1800);
+
+  /* ========== 阶段三：点击封面 → 右移 → 翻开 → 显示书页 ==========
+   * 时间线（封面右移 1.5s + 翻开 1.5s = 共 3.0s）：
+   *   0ms      淡出标题/封面文字/提示
+   *   0ms      封面开始右移（cover-slide, 1.5s）
+   *   1500ms   右移完毕 → 封面开始翻开（cover-open, 1.5s）
+   *   3000ms   翻开完毕 → 隐藏封面 + 显示书页内容 + 渲染目录
+   *   3700ms   动画全部结束
+   */
+  $center.on('click', function () {
+    if (isAnimating || $center.hasClass('cover-slide')) return;
+    isAnimating = true;
+
+    /* 淡出标题和封面文字 */
+    $title.css('opacity', '0');
+    $cover.removeClass('show');
+    $hint.removeClass('show');
+    $center.removeClass('clickable');
+
+    /* 阶段 3a：左封面右移，右副本左移（同时 1.5s） */
+    $center.addClass('cover-slide');
+    $rightCopy.addClass('cover-slide');
+
+    /* 阶段 3b：右移完毕 → 两封面同时翻开（1.5s） */
+    setTimeout(function () {
+      $center.addClass('cover-open');
+      $rightCopy.addClass('cover-open');
+    }, 1500);
+
+    /* 阶段 3c：翻开完毕 → 隐藏两封面 + 显示书页内容 */
+    setTimeout(function () {
+      $center.css('display', 'none');
+      $rightCopy.css('display', 'none');
+      $book.addClass('visible');
+      renderResults(chapters); // 初始显示全部
+    }, 3000);
+
+    /* 阶段 3d：书页淡入完成，动画结束 */
+    setTimeout(function () {
+      isAnimating = false;
+    }, 3700);
+  });
+
+  /* ========== 阶段四：合上书卷（返回封面） ==========
+   * 逆向播放：书页淡出 → 两封面同时合回 → 两封面同时移回原位 → 恢复标题
+   *   0ms      书页开始淡出（1.2s）
+   *   1200ms   书页完全透明 → 显示两封面 + 两封面同时合回（cover-open 移除, 1.5s）
+   *   2700ms   合回完毕 → 两封面同时移回原位（cover-slide 移除, 1.5s，用 cover-slide-back 保证过渡时间）
+   *   4200ms   移回完毕 → 隐藏右副本 + 恢复标题/提示/可点击 + 清空搜索
+   *   4200ms   动画结束
+   */
+  $closeBtn.on('click', function () {
+    if (isAnimating) return;
+    isAnimating = true;
+
+    /* 步骤 1：书页淡出（1.2s） */
+    $book.removeClass('visible');
+
+    /* 步骤 2：书页完全透明后，显示两封面，同时合回（1.5s） */
+    setTimeout(function () {
+      $center.css('display', '');
+      $rightCopy.css('display', '');
+      $center.removeClass('cover-open');
+      $rightCopy.removeClass('cover-open');
+    }, 1200);
+
+    /* 步骤 3：合回完毕，两封面同时移回原位（1.5s，用 cover-slide-back 保证过渡时间） */
+    /* 先加 cover-slide-back 锁住 1.5s 过渡，再移除 cover-slide 触发位移 */
+    setTimeout(function () {
+      $center.addClass('cover-slide-back').removeClass('cover-slide');
+      $rightCopy.addClass('cover-slide-back').removeClass('cover-slide');
+    }, 2700);
+
+    /* 步骤 4：移回完毕，隐藏右副本，恢复 UI */
+    setTimeout(function () {
+      $center.removeClass('cover-slide-back');
+      $rightCopy.removeClass('cover-slide-back').css('display', 'none');
+      $title.css('opacity', '1');
+      $cover.addClass('show');
+      $hint.addClass('show');
+      $center.addClass('clickable');
+      $input.val('');
+      $clear.removeClass('show');
+      isAnimating = false;
+    }, 4200);
+  });
+
+  /* ========== 搜索功能 ========== */
+
+  /* 切换搜索模式 */
+  $('.search-toggle').on('click', function () {
+    $('.search-toggle').removeClass('active');
+    $(this).addClass('active');
+    searchMode = $(this).data('mode');
+    updateHint();
+    performSearch();
+  });
+
+  /* 实时搜索 */
+  $input.on('input', function () {
+    var val = $(this).val().trim();
+    if (val) {
+      $clear.addClass('show');
+    } else {
+      $clear.removeClass('show');
+    }
+    performSearch();
+  });
+
+  /* 清除搜索 */
+  $clear.on('click', function () {
+    $input.val('').focus();
+    $clear.removeClass('show');
+    performSearch();
+  });
+
+  /* 更新提示文字 */
+  function updateHint() {
+    if (searchMode === 'number') {
+      $hintText.html(
+        '<span class="key">按回目</span>：输入数字（如 <span class="key">3</span>）或中文回目（如 <span class="key">第三回</span>）<br>' +
+        '<span class="key">按章名</span>：输入章节名称中的关键词（如 <span class="key">黛玉</span>）'
+      );
+    } else {
+      $hintText.html(
+        '输入章节名称中的关键词进行检索<br>' +
+        '例如：<span class="key">黛玉</span>、<span class="key">宝钗</span>、<span class="key">大观园</span>、<span class="key">刘姥姥</span>'
+      );
+    }
+  }
+
+  /* 转义正则特殊字符 */
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /* 高亮匹配文本 */
+  function highlight(text, query) {
+    if (!query) return text;
+    var re = new RegExp('(' + escapeRegExp(query) + ')', 'gi');
+    return text.replace(re, '<span class="highlight">$1</span>');
+  }
+
+  /* 执行搜索 */
+  function performSearch() {
+    var query = $input.val().trim();
+    var results;
+
+    if (!query) {
+      results = chapters;
+    } else if (searchMode === 'number') {
+      /* 按回目：纯数字精确匹配，否则中文模糊匹配 */
+      if (/^\d+$/.test(query)) {
+        var num = parseInt(query, 10);
+        results = chapters.filter(function (ch) {
+          return ch.n === num;
+        });
+      } else {
+        results = chapters.filter(function (ch) {
+          return ch.c.indexOf(query) !== -1;
+        });
+      }
+    } else {
+      /* 按章名：标题模糊匹配 */
+      results = chapters.filter(function (ch) {
+        return ch.t.indexOf(query) !== -1;
+      });
+    }
+
+    renderResults(results, query);
+  }
+
+  /* 渲染结果列表 */
+  function renderResults(results, query) {
+    /* 更新计数 */
+    if (results.length === 0) {
+      $count.text('无结果');
+    } else {
+      $count.text('共 ' + results.length + ' 回');
+    }
+
+    /* 淡出 → 渲染 → 淡入 */
+    $list.css('opacity', '0.25');
+
+    setTimeout(function () {
+      if (results.length === 0) {
+        $list.html(
+          '<div class="no-results">' +
+            '<div class="no-results-text">未寻得相关章节</div>' +
+            '<div class="no-results-sub">请更换关键词再试</div>' +
+          '</div>'
+        );
+      } else {
+        var html = results.map(function (ch) {
+          var cnHtml = ch.c;
+          var titleHtml = ch.t;
+
+          if (query) {
+            if (searchMode === 'number' && !/^\d+$/.test(query)) {
+              cnHtml = highlight(ch.c, query);
+            } else if (searchMode === 'title') {
+              titleHtml = highlight(ch.t, query);
+            }
+          }
+
+          return (
+            '<div class="result-item" data-num="' + ch.n + '">' +
+              '<div class="chap-badge">' + ch.n + '</div>' +
+              '<div class="chap-info">' +
+                '<div class="chap-cn">' + cnHtml + '</div>' +
+                '<div class="chap-title">' + titleHtml + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        $list.html(html);
+      }
+
+      $list.css('opacity', '1');
+    }, 180);
+  }
+
+  /* 结果项点击高亮 */
+  $(document).on('click', '.result-item', function () {
+    $('.result-item').removeClass('selected');
+    $(this).addClass('selected');
+  });
+
+});
+</script>
+
+</body>
+</html>

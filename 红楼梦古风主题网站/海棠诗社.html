@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼梦 · 好了歌注 - 歌词互动</title>
+<style>
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.35);
+  --ink:         #1a0c05;
+  --parchment:   #f5ead2;
+  --red-seal:    #8b1a1a;
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden; 
+  cursor: url('image/GIF/箭头.png') 16 16, auto;
+}
+
+body {
+  background-color: #0a0603;
+  font-family: var(--font-main);
+  color: var(--parchment);
+}
+
+/* ================= 原有页面样式 ================= */
+
+/* 返回按钮 */
+.back-btn {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 100;
+  padding: 12px 24px;
+  background: rgba(20,10,5,.8);
+  border: 1px solid rgba(201,168,76,.3);
+  color: rgba(225,200,155,.8);
+  font-size: 14px;
+  letter-spacing: 4px;
+  text-decoration: none;
+  transition: all 0.35s;
+}
+.back-btn:hover {
+  background: rgba(201,168,76,.2);
+  border-color: rgba(201,168,76,.5);
+  color: var(--gold);
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+/* 右上角控制区容器 */
+.top-right-controls {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* 进度指示 */
+.progress-info {
+  padding: 10px 20px;
+  background: rgba(20,10,5,.8);
+  border: 1px solid rgba(201,168,76,.2);
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.7);
+}
+
+/* 调试按钮 */
+.debug-btn {
+  padding: 6px 12px;
+  background: rgba(139, 26, 26, 0.6);
+  border: 1px solid rgba(201,168,76,.3);
+  color: rgba(225,200,155,.6);
+  font-size: 12px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-family: var(--font-main);
+}
+.debug-btn:hover {
+  background: rgba(139, 26, 26, 0.9);
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 10px rgba(201,168,76,0.2);
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+/* 视频容器 - 全屏 */
+.video-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 1;
+  background-color: #000;
+}
+
+.video-container video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 视频遮罩 */
+.video-mask {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(6,3,1,0.2) 0%, rgba(6,3,1,0.6) 100%);
+  z-index: 2;
+  pointer-events: none; 
+}
+
+/* ================= 【新增】弹幕相关样式 ================= */
+
+/* 弹幕画布层 */
+.barrage-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3; /* 高于视频和遮罩 */
+  pointer-events: none;
+  overflow: hidden;
+  transition: bottom 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* 弹幕文字样式 */
+.barrage-item {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: var(--font-main);
+  letter-spacing: 2px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  text-shadow: 
+    0 0 5px rgba(0,0,0,0.8), 
+    0 0 10px rgba(0,0,0,0.5),
+    0 0 2px var(--gold-dim);
+  will-change: left;
+  opacity: 0.95;
+}
+
+/* 可折叠弹幕控制台 */
+.foldable-danmu-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 4; /* 高于弹幕层 */
+  background: linear-gradient(to top, rgba(10,5,2,0.98), rgba(20,10,5,0.9));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--gold-dim);
+  box-shadow: 0 -5px 30px rgba(0, 0, 0, 0.8);
+  transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  pointer-events: auto;
+}
+
+/* 控制台头部 */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 30px;
+  cursor: pointer;
+  background: linear-gradient(to bottom, rgba(40,20,10,0.9), rgba(20,10,5,0.95));
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 6px;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.15);
+  position: relative;
+}
+
+.panel-header::before, .panel-header::after {
+  content: "❀";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gold-dim);
+  font-size: 12px;
+  opacity: 0.5;
+}
+.panel-header::before { left: 15px; }
+.panel-header::after { right: 15px; }
+
+.panel-header:hover {
+  color: var(--gold-light);
+  text-shadow: 0 0 8px rgba(201,168,76,0.4);
+}
+
+.panel-header .title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toggle-icon {
+  font-size: 12px;
+  color: var(--gold);
+  transition: transform 0.3s;
+  display: inline-block;
+}
+
+.foldable-danmu-panel.collapsed .toggle-icon {
+  transform: rotate(-90deg);
+}
+
+/* 控制台主体内容区域 */
+.panel-content {
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  max-height: 240px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.foldable-danmu-panel.collapsed .panel-content {
+  max-height: 0;
+}
+
+/* 弹幕控制台内部布局 */
+.danmu-controls {
+  padding: 20px 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+}
+
+/* 输入框 */
+.barrage-input {
+  flex: 2;
+  min-width: 200px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--gold-dim);
+  border-radius: 2px;
+  padding: 10px 20px;
+  font-size: 16px;
+  color: var(--parchment);
+  font-family: var(--font-main);
+  outline: none;
+  transition: all 0.3s;
+  letter-spacing: 2px;
+}
+
+.barrage-input::placeholder {
+  color: rgba(245, 234, 210, 0.3);
+  font-style: italic;
+}
+
+.barrage-input:focus {
+  border-color: var(--gold);
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 10px rgba(201, 168, 76, 0.15);
+}
+
+/* 通用按钮 */
+.btn-classic {
+  background: linear-gradient(135deg, var(--red-seal), #5e1212);
+  border: 1px solid #a63a3a;
+  padding: 8px 24px;
+  border-radius: 4px;
+  color: var(--parchment);
+  font-size: 15px;
+  font-weight: bold;
+  font-family: var(--font-main);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  letter-spacing: 3px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-classic::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: 0.5s;
+}
+
+.btn-classic:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #a63a3a, var(--red-seal));
+  box-shadow: 0 4px 12px rgba(139, 26, 26, 0.4);
+  border-color: var(--gold);
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+.btn-classic:hover::after {
+  left: 100%;
+}
+
+/* 控制组 */
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(20, 10, 5, 0.6);
+  padding: 8px 16px;
+  border-radius: 2px;
+  border: 1px solid rgba(201, 168, 76, 0.2);
+}
+
+.control-group label {
+  font-size: 14px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  font-weight: normal;
+}
+
+select, .speed-range {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--gold-dim);
+  padding: 2px 5px;
+  color: var(--parchment);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  font-family: var(--font-main);
+}
+
+select option {
+  background: #1a0c05;
+  color: var(--parchment);
+}
+
+select:focus, .speed-range:focus {
+  border-bottom-color: var(--gold);
+}
+
+.speed-range {
+  width: 100px;
+  accent-color: var(--gold);
+}
+
+/* 弹幕开关 */
+.toggle-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(201, 168, 76, 0.1);
+  padding: 8px 18px;
+  border-radius: 2px;
+  cursor: pointer;
+  border: 1px solid var(--gold-dim);
+  transition: all 0.2s;
+}
+
+.toggle-switch:hover {
+  background: rgba(201, 168, 76, 0.2);
+  border-color: var(--gold);
+}
+
+.toggle-switch span {
+  font-size: 14px;
+  color: var(--parchment);
+  letter-spacing: 2px;
+}
+
+#toggleStatus {
+  color: var(--gold-light);
+  font-weight: bold;
+}
+
+/* ================= 题目弹窗样式 (保持原有) ================= */
+
+.question-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,3,1,.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000; /* 最高层级，覆盖弹幕控制台 */
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  backdrop-filter: blur(5px); 
+}
+
+.question-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.question-modal {
+  background: linear-gradient(145deg, rgba(20,10,5,.98), rgba(10,5,2,.98));
+  border: 2px solid rgba(201,168,76,.4);
+  padding: 45px 50px;
+  max-width: 520px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 
+    0 20px 60px rgba(0,0,0,.5),
+    0 0 40px rgba(201,168,76,.1);
+  animation: modalFadeIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.9) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.question-modal::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(201,168,76,.15);
+  pointer-events: none;
+}
+
+.question-modal h2 {
+  font-size: 22px;
+  letter-spacing: 8px;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 28px;
+  padding-top: 0; 
+}
+
+.poem-display {
+  background: rgba(201,168,76,.05);
+  border-left: 3px solid var(--gold);
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.poem-line {
+  font-size: 24px;
+  letter-spacing: 4px;
+  color: var(--parchment);
+  line-height: 2.2;
+  text-align: center;
+}
+
+.poem-line .blank {
+  display: inline-block;
+  border-bottom: 2px solid var(--gold);
+  min-width: 120px;
+  margin: 0 8px;
+  color: transparent;
+  transition: all 0.3s;
+}
+
+.poem-line .blank.revealed {
+  color: #8bc34a;
+  border-bottom: none;
+  text-shadow: 0 0 10px rgba(139, 195, 74, 0.3);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.option-btn {
+  padding: 18px 20px;
+  background: rgba(201,168,76,.06);
+  border: 1px solid rgba(201,168,76,.3);
+  color: rgba(225,200,155,.85);
+  font-family: var(--font-main);
+  font-size: 16px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+  text-align: center;
+}
+
+.option-btn:hover:not(:disabled) {
+  background: rgba(201,168,76,.18);
+  border-color: rgba(201,168,76,.5);
+  color: var(--gold-light);
+  transform: translateY(-2px);
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+.option-btn.correct {
+  background: rgba(139,195,74,.2);
+  border-color: rgba(139,195,74,.6);
+  color: #8bc34a;
+}
+
+.option-btn.wrong {
+  background: rgba(244,67,54,.2);
+  border-color: rgba(244,67,54,.6);
+  color: #f44336;
+}
+
+.option-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.feedback {
+  margin-top: 24px;
+  padding: 14px;
+  text-align: center;
+  font-size: 16px;
+  letter-spacing: 3px;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: all 0.35s;
+}
+
+.feedback.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.feedback.correct {
+  background: rgba(139,195,74,.15);
+  border: 1px solid rgba(139,195,74,.4);
+  color: #8bc34a;
+}
+
+.feedback.wrong {
+  background: rgba(244,67,54,.15);
+  border: 1px solid rgba(244,67,54,.4);
+  color: #f44336;
+}
+
+/* 完成弹窗 */
+.completion-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,3,1,.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.5s;
+}
+
+.completion-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.completion-content {
+  text-align: center;
+  padding: 50px 60px;
+  background: linear-gradient(145deg, rgba(20,10,5,.98), rgba(10,5,2,.98));
+  border: 2px solid rgba(201,168,76,.4);
+  animation: modalFadeIn 0.5s;
+}
+
+.completion-content h2 {
+  font-size: 36px;
+  letter-spacing: 12px;
+  color: var(--gold);
+  text-shadow: 0 0 20px rgba(201,168,76,.5);
+  margin-bottom: 16px;
+}
+
+.completion-content p {
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: rgba(225,200,155,.7);
+  margin-bottom: 30px;
+}
+
+.completion-content .stats {
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.5);
+  margin-bottom: 30px;
+}
+
+.continue-btn {
+  display: inline-block;
+  padding: 16px 48px;
+  background: rgba(201,168,76,.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-size: 18px;
+  letter-spacing: 6px;
+  text-decoration: none;
+  transition: all 0.35s;
+}
+
+.continue-btn:hover {
+  background: rgba(201,168,76,.2);
+  color: var(--gold-light);
+  box-shadow: 0 0 30px rgba(201,168,76,.3);
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+/* 响应式调整 */
+@media (max-width: 600px) {
+  .question-modal { padding: 30px 24px; margin: 10px; }
+  .options { grid-template-columns: 1fr; }
+  .poem-line { font-size: 20px; letter-spacing: 2px; }
+  .poem-line .blank { min-width: 80px; }
+  .completion-content { padding: 30px 24px; margin: 10px; }
+  .completion-content h2 { font-size: 28px; letter-spacing: 8px; }
+}
+</style>
+</head>
+<body>
+<a href="index.html" class="back-btn">返回太虚幻境</a>
+
+<!-- 右上角控制区 -->
+<div class="top-right-controls">
+  <div class="progress-info" id="progressInfo">进度：0/7 题</div>
+  <button class="debug-btn" onclick="skipToLastQuestion()">测试：跳至最后一题</button>
+</div>
+
+<!-- 全屏视频 -->
+<div class="video-container">
+  <video id="videoPlayer" autoplay playsinline>
+    <source src="video/好了歌注-1.mp4" type="video/mp4">
+  </video>
+  <div class="video-mask"></div>
+  
+  <!-- 【新增】弹幕层 -->
+  <div id="barrageLayer" class="barrage-canvas"></div>
+</div>
+
+<!-- 【新增】可折叠弹幕控制台 -->
+<div class="foldable-danmu-panel collapsed" id="danmuFoldablePanel">
+    <div class="panel-header" id="panelHeader">
+        <div class="title">
+            <span class="toggle-icon" id="toggleIcon">▼</span>
+            <span>太虚幻梦 · 弹幕舒意</span>
+        </div>
+        <div style="font-size:12px; opacity:0.6; letter-spacing: 2px;">点击展开/折叠</div>
+    </div>
+    <div class="panel-content">
+        <div class="danmu-controls">
+            <!-- 弹幕总开关 -->
+            <div id="danmuSwitch" class="toggle-switch">
+                <span>弹幕</span>
+                <span id="toggleStatus">开</span>
+            </div>
+
+            <!-- 输入框与发送 -->
+            <input type="text" id="danmuInput" class="barrage-input" placeholder="题诗于此，寄情太虚..." maxlength="80" autocomplete="off">
+            <button class="btn-classic" id="sendBtn">挥墨发送</button>
+
+            <!-- 速度调节 -->
+            <div class="control-group">
+                <label>流速</label>
+                <input type="range" id="speedFactor" class="speed-range" min="0.1" max="2.2" step="0.02" value="1.0">
+                <span id="speedValue" style="color:var(--gold-light); font-size:12px; min-width: 36px;">1.0x</span>
+            </div>
+
+            <!-- 颜色模式 -->
+            <div class="control-group">
+                <label>墨色</label>
+                <select id="colorMode">
+                    <option value="random">墨光流转</option>
+                    <option value="gold">鎏金焕彩</option>
+                    <option value="cinnabar">朱砂点绛</option>
+                    <option value="snow">霜雪银白</option>
+                    <option value="bamboo">竹影青岚</option>
+                </select>
+            </div>
+
+            <!-- 字体大小 -->
+            <div class="control-group">
+                <label>字径</label>
+                <select id="fontSizeSelect">
+                    <option value="20">蝇头小楷</option>
+                    <option value="24" selected>碑刻寸楷</option>
+                    <option value="30">题跋大楷</option>
+                    <option value="36">匾额榜书</option>
+                </select>
+            </div>
+
+            <!-- 清屏按钮 -->
+            <button id="clearBarrageBtn" class="btn-classic">净屏</button>
+        </div>
+    </div>
+</div>
+
+<!-- 题目弹窗 -->
+<div class="question-overlay" id="questionOverlay">
+  <div class="question-modal">
+    <h2 id="questionTitle">请选择正确的歌词</h2>
+    <div class="poem-display">
+      <div class="poem-line" id="poemLine"></div>
+    </div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+</div>
+
+<!-- 完成弹窗 -->
+<div class="completion-overlay" id="completionOverlay">
+  <div class="completion-content">
+    <h2>恭喜通关</h2>
+    <p>你已达成结局--宝玉出家</p>
+    <div class="stats" id="stats"></div>
+    <a href="index.html" class="continue-btn">返回首页</a>
+  </div>
+</div>
+
+<script>
+// ================= 视频与答题逻辑 =================
+const video = document.getElementById('videoPlayer');
+const overlay = document.getElementById('questionOverlay');
+const questionTitle = document.getElementById('questionTitle');
+const poemLineEl = document.getElementById('poemLine');
+const optionsContainer = document.getElementById('optionsContainer');
+const feedback = document.getElementById('feedback');
+const progressInfo = document.getElementById('progressInfo');
+const completionOverlay = document.getElementById('completionOverlay');
+const statsEl = document.getElementById('stats');
+
+const questions = [
+  { time: 6, title: '第 一 题', line: '陋室空堂，当年<span class="blank"></span>。', options: [{ text: '物满床', isCorrect: false }, { text: '笏满床', isCorrect: true }, { text: '书满房', isCorrect: false }, { text: '物满房', isCorrect: false }], answer: '笏满床' },
+  { time: 14, title: '第 二 题', line: '衰草枯杨，曾为<span class="blank"></span>。', options: [{ text: '繁华场', isCorrect: false }, { text: '歌舞场', isCorrect: true }, { text: '锦绣场', isCorrect: false }, { text: '欢乐场', isCorrect: false }], answer: '歌舞场' },
+  { time: 25, title: '第 三 题', line: '蛛丝儿结满雕梁，<br>绿纱今又糊在<span class="blank"></span>。', options: [{ text: '朱墙上', isCorrect: false }, { text: '蓬窗上', isCorrect: true }, { text: '纱窗上', isCorrect: false }, { text: '门窗上', isCorrect: false }], answer: '蓬窗上' },
+  { time:35, title: '第 四 题', line: '说什么脂正浓、粉正香，<br>如何两鬓<span class="blank"></span>？', options: [{ text: '又添霜', isCorrect: false }, { text: '又成霜', isCorrect: true }, { text: '竟染霜', isCorrect: false }, { text: '竟苍桑', isCorrect: false }], answer: '又成霜' },
+  { time: 51, title: '第 五 题', line: '金满箱，银满箱，<br>转眼乞丐<span class="blank"></span>。', options: [{ text: '人皆谤', isCorrect: true }, { text: '人皆忘', isCorrect: false }, { text: '人尽丧', isCorrect: false }, { text: '人尽伤', isCorrect: false }], answer: '人皆谤' },
+  { time: 59, title: '第 六 题', line: '正叹他人命不长，<br>那知自己<span class="blank"></span>！', options: [{ text: '归来亡', isCorrect: false }, { text: '归来丧', isCorrect: true }, { text: '命中亡', isCorrect: false }, { text: '命中伤', isCorrect: false }], answer: '归来丧' },
+  { time: 102, title: '第 七 题', line: '到头来，都是为他人作<span class="blank"></span>。', options: [{ text: '嫁衣裳', isCorrect: true }, { text: '陪嫁妆', isCorrect: false }, { text: '戏一场', isCorrect: false }, { text: '梦中殇', isCorrect: false }], answer: '嫁衣裳' }
+];
+
+let currentQuestionIndex = 0;
+let questionsCompleted = 0;
+let totalAttempts = 0;
+let isPausedForQuestion = false;
+let hasTriggeredCurrentQuestion = false; 
+let allQuestionsAnswered = false;
+
+video.addEventListener('ended', () => {
+  if (allQuestionsAnswered) showCompletion();
+});
+
+video.addEventListener('timeupdate', () => {
+  const currentTime = video.currentTime;
+  if (isPausedForQuestion || currentQuestionIndex >= questions.length) return;
+  
+  const currentQ = questions[currentQuestionIndex];
+  if (!hasTriggeredCurrentQuestion && currentTime >= currentQ.time) {
+    triggerQuestion(currentQ);
+  }
+});
+
+function triggerQuestion(question) {
+  isPausedForQuestion = true;
+  hasTriggeredCurrentQuestion = true; 
+  video.pause(); 
+  showQuestion(question);
+}
+
+function showQuestion(question) {
+  questionTitle.textContent = question.title;
+  poemLineEl.innerHTML = question.line;
+  optionsContainer.innerHTML = '';
+  question.options.forEach((option) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = option.text;
+    btn.dataset.correct = option.isCorrect;
+    btn.addEventListener('click', () => checkAnswer(btn, option.isCorrect, question));
+    optionsContainer.appendChild(btn);
+  });
+  overlay.classList.add('show');
+}
+
+function checkAnswer(button, isCorrect, question) {
+  totalAttempts++;
+  const options = optionsContainer.querySelectorAll('.option-btn');
+  options.forEach(opt => opt.disabled = true);
+  
+  if (isCorrect) {
+    button.classList.add('correct');
+    feedback.textContent = '✓ 回答正确！';
+    feedback.className = 'feedback show correct';
+    
+    const blankElement = poemLineEl.querySelector('.blank');
+    if (blankElement) {
+      blankElement.textContent = question.answer;
+      blankElement.classList.add('revealed');
+    }
+    
+    setTimeout(() => {
+      overlay.classList.remove('show');
+      feedback.classList.remove('show');
+      isPausedForQuestion = false;
+      hasTriggeredCurrentQuestion = false; 
+      currentQuestionIndex++;
+      questionsCompleted++;
+      updateProgress();
+      
+      if (questionsCompleted >= questions.length) allQuestionsAnswered = true;
+      video.play().catch(e => console.log("播放受阻:", e));
+    }, 1500); 
+    
+  } else {
+    button.classList.add('wrong');
+    feedback.textContent = '✗ 回答错误，请重试';
+    feedback.className = 'feedback show wrong';
+    setTimeout(() => {
+      options.forEach(opt => {
+        opt.disabled = false;
+        opt.classList.remove('wrong');
+      });
+      feedback.classList.remove('show');
+    }, 1500);
+  }
+}
+
+function updateProgress() {
+  progressInfo.textContent = `进度：${questionsCompleted}/${questions.length} 题`;
+}
+
+function showCompletion() {
+  video.pause(); 
+  const accuracy = questions.length > 0 ? Math.round((questions.length / totalAttempts) * 100) : 0;
+  statsEl.textContent = `共完成 ${questions.length} 题，尝试 ${totalAttempts} 次，准确率 ${accuracy}%`;
+  completionOverlay.classList.add('show');
+}
+
+function skipToLastQuestion() {
+  if (questions.length === 0) return;
+  const lastIndex = questions.length - 1;
+  const lastQuestion = questions[lastIndex];
+  video.currentTime = lastQuestion.time;
+  currentQuestionIndex = lastIndex;
+  isPausedForQuestion = false;
+  hasTriggeredCurrentQuestion = false;
+  triggerQuestion(lastQuestion);
+}
+
+updateProgress();
+
+document.querySelector('.video-container').addEventListener('click', (e) => {
+  // 防止点击弹幕控制台或弹幕层时触发视频暂停
+  if (e.target.closest('.foldable-danmu-panel') || e.target.closest('.barrage-item')) return;
+  
+  if (!isPausedForQuestion) {
+    if (video.paused) video.play();
+    else video.pause();
+  }
+});
+
+// ================= 【新增】弹幕核心逻辑 =================
+(function(){
+    const barrageContainer = document.getElementById('barrageLayer');
+    const danmuInput = document.getElementById('danmuInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const speedFactorSlider = document.getElementById('speedFactor');
+    const speedValueSpan = document.getElementById('speedValue');
+    const colorModeSelect = document.getElementById('colorMode');
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    const danmuSwitch = document.getElementById('danmuSwitch');
+    const toggleStatusSpan = document.getElementById('toggleStatus');
+    const clearBtn = document.getElementById('clearBarrageBtn');
+
+    const foldablePanel = document.getElementById('danmuFoldablePanel');
+    const panelHeader = document.getElementById('panelHeader');
+    const toggleIcon = document.getElementById('toggleIcon');
+
+    let barrageEnabled = true;
+    let animationFrameId = null;
+    let lastTimestamp = 0;
+    let globalSpeedFactor = 1.0;
+    let isPanelCollapsed = true;
+    const NATIVE_CONTROLS_HEIGHT = 0; // 这里没有原生控件，设为0
+
+    function updateBarrageBottomOffset() {
+        if (!foldablePanel) return;
+        const panelHeight = foldablePanel.offsetHeight;
+        let bottomOffset = panelHeight + NATIVE_CONTROLS_HEIGHT;
+        barrageContainer.style.bottom = bottomOffset + 'px';
+    }
+
+    function refreshLayout() {
+        updateBarrageBottomOffset();
+        const children = barrageContainer.children;
+        const containerHeight = barrageContainer.clientHeight;
+        for (let i = 0; i < children.length; i++) {
+            const item = children[i];
+            let topVal = parseFloat(item.style.top);
+            let fontSize = parseFloat(getComputedStyle(item).fontSize);
+            if (isNaN(fontSize)) fontSize = 24;
+            const maxAllowed = containerHeight - fontSize - 15;
+            if (!isNaN(topVal) && topVal > maxAllowed && maxAllowed > 30) {
+                item.style.top = Math.max(20, maxAllowed) + 'px';
+            }
+        }
+    }
+
+    function togglePanel() {
+        isPanelCollapsed = !isPanelCollapsed;
+        if (isPanelCollapsed) {
+            foldablePanel.classList.add('collapsed');
+            toggleIcon.style.transform = 'rotate(-90deg)';
+        } else {
+            foldablePanel.classList.remove('collapsed');
+            toggleIcon.style.transform = 'rotate(0deg)';
+        }
+        setTimeout(() => { refreshLayout(); }, 50);
+    }
+
+    function getBarrageWidth() { return barrageContainer.clientWidth; }
+
+    function getRandomTop(containerHeight, fontSize) {
+        const minTop = 28;
+        let maxTop = containerHeight - fontSize - 20;
+        if (maxTop < minTop) maxTop = minTop + 40;
+        return Math.floor(Math.random() * (maxTop - minTop + 1) + minTop);
+    }
+
+    function getColorByMode(mode) {
+        switch (mode) {
+            case 'snow': return '#e0e0e0';
+            case 'cinnabar': return '#ff6b6b';
+            case 'bamboo': return '#8fbc8f';
+            case 'gold': return '#ffd700';
+            case 'random':
+                const colors = ['#0A0A0A', '#1E1E1E', '#333333', '#666666', '#999999', '#141418', '#2A2420'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            default: return '#c9a84c';
+        }
+    }
+
+    function getFontSize() { return parseInt(fontSizeSelect.value, 10); }
+    function getRandomBaseSpeed() { return Math.floor(Math.random() * (330 - 130 + 1) + 130); }
+
+    function sendDanmu() {
+        if (!barrageEnabled) {
+            danmuInput.placeholder = "弹幕已静...";
+            setTimeout(()=>{ danmuInput.placeholder = "题诗于此，寄情太虚..."; }, 1500);
+            return;
+        }
+        let word = danmuInput.value.trim();
+        if (word === "") {
+            danmuInput.placeholder = "清风徐来...";
+            setTimeout(()=>{ danmuInput.placeholder = "题诗于此，寄情太虚..."; }, 1200);
+            return;
+        }
+        if (word.length > 80) word = word.slice(0,80);
+
+        const span = document.createElement('span');
+        span.className = 'barrage-item';
+        span.innerText = word;
+
+        const colorMode = colorModeSelect.value;
+        const textColor = getColorByMode(colorMode);
+        span.style.color = textColor;
+        span.style.textShadow = `0 0 5px rgba(0,0,0,0.9), 0 0 10px ${textColor}60`;
+        
+        const fontSize = getFontSize();
+        span.style.fontSize = fontSize + 'px';
+        
+        const baseSpeed = getRandomBaseSpeed();
+        span.setAttribute('data-base-speed', baseSpeed);
+        const containerWidth = getBarrageWidth();
+        span.style.left = containerWidth + 'px';
+
+        const containerHeight = barrageContainer.clientHeight;
+        let topPos = getRandomTop(containerHeight, fontSize);
+        span.style.top = topPos + 'px';
+
+        barrageContainer.appendChild(span);
+        danmuInput.value = "";
+        danmuInput.focus();
+    }
+
+    function clearAllBarrage() {
+        while (barrageContainer.firstChild) barrageContainer.removeChild(barrageContainer.firstChild);
+    }
+
+    function toggleDanmuGlobal() {
+        barrageEnabled = !barrageEnabled;
+        toggleStatusSpan.innerText = barrageEnabled ? "开" : "关";
+        if (!barrageEnabled) clearAllBarrage();
+    }
+
+    function updateSpeedFactor() {
+        globalSpeedFactor = parseFloat(speedFactorSlider.value);
+        speedValueSpan.innerText = globalSpeedFactor.toFixed(2) + 'x';
+    }
+
+    function updateBarragePosition(now) {
+        if (!barrageEnabled) {
+            animationFrameId = requestAnimationFrame(updateBarragePosition);
+            return;
+        }
+        if (!lastTimestamp) lastTimestamp = now;
+        const delta = (now - lastTimestamp) / 1000;
+        lastTimestamp = now;
+
+        const children = barrageContainer.children;
+        const containerWidth = barrageContainer.clientWidth;
+        for (let i = children.length - 1; i >= 0; i--) {
+            const item = children[i];
+            let currentLeft = parseFloat(item.style.left);
+            const baseSpeed = parseInt(item.getAttribute('data-base-speed'), 10) || 180;
+            const moveSpeed = baseSpeed * globalSpeedFactor * delta;
+            if (isNaN(currentLeft)) currentLeft = containerWidth;
+            const newLeft = currentLeft - moveSpeed;
+            item.style.left = newLeft + 'px';
+            if (newLeft < -item.offsetWidth) item.remove();
+        }
+        animationFrameId = requestAnimationFrame(updateBarragePosition);
+    }
+
+    // 事件绑定
+    panelHeader.addEventListener('click', togglePanel);
+    sendBtn.addEventListener('click', sendDanmu);
+    danmuInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') sendDanmu(); });
+    danmuSwitch.addEventListener('click', toggleDanmuGlobal);
+    speedFactorSlider.addEventListener('input', updateSpeedFactor);
+    clearBtn.addEventListener('click', clearAllBarrage);
+    window.addEventListener('resize', refreshLayout);
+
+    updateSpeedFactor();
+    refreshLayout();
+    animationFrameId = requestAnimationFrame(updateBarragePosition);
+})();
+</script>
+</body>
+</html>

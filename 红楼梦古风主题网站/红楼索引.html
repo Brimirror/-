@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼索隐 · 历史镜像</title>
+<style>
+/* ========== 引入与变量 (复用主页风格) ========== */
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.35);
+  --ink:         #1a0c05;
+  --ink-mid:     rgba(20,10,5,.82);
+  --parchment:   #f5ead2;
+  --red-seal:    #b22222; /* 朱砂红 */
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--font-main);
+  background-color: #0a0603;
+  color: var(--parchment);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+  background-image: url('image/大观园全景图.png'); 
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  
+  /* 【新增】全局默认光标：箭头.png (热点设为16,16即中心) */
+  cursor: url('image/GIF/箭头.png') 16 16, auto;
+}
+
+.body-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 2, 1, 0.92);
+  z-index: -1;
+}
+
+/* ========== 导航返回 ========== */
+.nav-back {
+  position: fixed;
+  top: 30px;
+  left: 30px;
+  z-index: 100;
+}
+.btn-back {
+  text-decoration: none;
+  color: var(--gold-dim);
+  border: 1px solid var(--gold-dim);
+  padding: 8px 20px;
+  font-size: 14px;
+  letter-spacing: 2px;
+  transition: all 0.3s;
+  
+  /* 【新增】链接/按钮悬停光标：手指.png */
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+.btn-back:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.1);
+}
+
+/* ========== 主容器 ========== */
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: 100px auto 50px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  min-height: 600px;
+}
+
+/* ========== 面板样式 ========== */
+.panel {
+  background: rgba(20, 10, 5, 0.8);
+  border: 1px solid var(--gold-dim);
+  padding: 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 装饰角标 */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 10px; left: 10px;
+  width: 20px; height: 20px;
+  border-top: 2px solid var(--gold);
+  border-left: 2px solid var(--gold);
+}
+.panel::after {
+  content: '';
+  position: absolute;
+  bottom: 10px; right: 10px;
+  width: 20px; height: 20px;
+  border-bottom: 2px solid var(--gold);
+  border-right: 2px solid var(--gold);
+}
+
+.panel-header {
+  text-align: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid rgba(201,168,76,0.2);
+  padding-bottom: 15px;
+}
+
+.panel-title {
+  font-size: 24px;
+  color: var(--gold);
+  letter-spacing: 4px;
+  margin-bottom: 5px;
+}
+
+.panel-subtitle {
+  font-size: 12px;
+  color: rgba(200,175,130,0.5);
+  letter-spacing: 2px;
+}
+
+/* ========== 输入区域样式 (新增) ========== */
+.input-area {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#userInput {
+  width: 100%;
+  flex-grow: 1;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--gold-dim);
+  color: var(--parchment);
+  font-family: var(--font-main);
+  font-size: 18px;
+  line-height: 1.8;
+  padding: 20px;
+  resize: none; /* 禁止拖动大小 */
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  
+  /* 输入框内保持文本光标或自定义箭头均可，这里设为默认文本光标以防混淆 */
+  cursor: text; 
+}
+
+#userInput:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 15px rgba(201,168,76,0.1);
+}
+
+#userInput::placeholder {
+  color: rgba(200,175,130,0.3);
+}
+
+.btn-convert {
+  width: 100%;
+  padding: 15px;
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--font-main);
+  font-size: 18px;
+  letter-spacing: 4px;
+  
+  /* 【新增】按钮悬停光标：手指.png */
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+  
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-convert:hover {
+  background: rgba(201,168,76,0.1);
+  box-shadow: 0 0 20px rgba(201,168,76,0.2);
+  color: var(--gold-light);
+}
+
+.btn-convert:active {
+  transform: scale(0.98);
+}
+
+/* ========== 文本显示区域 ========== */
+.text-content {
+  font-size: 18px;
+  line-height: 2.2;
+  color: rgba(245,234,210,0.9);
+  flex-grow: 1;
+  white-space: pre-wrap;
+}
+
+/* 索隐结果特殊样式 */
+.reveal-text {
+  color: var(--red-seal);
+  font-weight: bold;
+  text-shadow: 0 0 2px rgba(0,0,0,0.8);
+}
+
+.reveal-highlight {
+  color: #ff4d4d;
+  border-bottom: 2px solid var(--red-seal);
+  padding: 0 2px;
+}
+
+.placeholder-hint {
+  color: rgba(200,175,130,0.3);
+  text-align: center;
+  margin-top: 100px;
+  font-style: italic;
+}
+
+/* ========== 图例说明 ========== */
+.legend {
+  margin-top: 20px;
+  font-size: 12px;
+  color: rgba(200,175,130,0.4);
+  text-align: right;
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 768px) {
+  .container {
+    grid-template-columns: 1fr;
+    margin-top: 80px;
+  }
+  .panel {
+    padding: 20px;
+    min-height: 400px;
+  }
+}
+</style>
+</head>
+<body>
+  <audio id="bgMusic" src="audio/大方广之间.mp3" autoplay loop></audio>
+<div class="body-overlay"></div>
+
+<!-- 返回按钮 -->
+<div class="nav-back">
+  <a href="index.html" class="btn-back">← 返回太虚幻境</a>
+</div>
+
+<div class="container">
+  
+  <!-- 左侧：用户输入 -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">原著表象</div>
+      <div class="panel-subtitle">THE SURFACE NARRATIVE</div>
+    </div>
+    
+    <div class="input-area">
+      <textarea id="userInput" placeholder="请在此处输入红楼梦相关段落...&#10;例如：贾宝玉在大观园里丢了通灵宝玉..."></textarea>
+      <button class="btn-convert" onclick="performSuoyin()">大梦求真</button>
+    </div>
+    
+    <div class="legend">※ 输入后点击按钮生成历史镜像</div>
+  </div>
+
+  <!-- 右侧：索隐解码 -->
+  <div class="panel" style="border-color: rgba(178, 34, 34, 0.3);">
+    <div class="panel-header">
+      <div class="panel-title" style="color: var(--red-seal);">喻隐真相</div>
+      <div class="panel-subtitle">HISTORICAL MIRRORING</div>
+    </div>
+    
+    <div class="text-content reveal-text" id="decodedText">
+      <div class="placeholder-hint">等待解密...</div>
+    </div>
+    
+    <div class="legend" style="color: rgba(178, 34, 34, 0.4);">※ 红色实线为历史映射本体</div>
+  </div>
+
+</div>
+
+<script>
+  // 获取音频元素
+const bgMusic = document.getElementById('bgMusic');
+
+// 设置音量 (0.0 到 1.0 之间)
+// 0.0 是静音，1.0 是最大声，0.3 表示 30% 音量
+if (bgMusic) {
+    bgMusic.volume = 0.3; 
+}
+// ========== 索隐映射字典 ==========
+const mapping = [
+  // 原有索隐映射
+  { original: "莫失莫忘，仙寿永昌", hidden: "受命于天，既寿永昌" },
+  { original: "贾宝玉", hidden: "国祚" },
+  { original: "通灵宝玉", hidden: "传国玉玺" },
+  { original: "大观园", hidden: "江山" },
+  { original: "林黛玉", hidden: "朱由检" },
+  { original: "王熙凤", hidden: "魏忠贤" },
+  { original: "#", hidden: "清" }
+];
+
+// ========== 星号解码字典 (按长度从长到短排列) ==========
+const starDecoding = [
+  { stars: "****", meaning: "王朝必亡" },
+  { stars: "***",  meaning: "文字狱" },
+  { stars: "**",   meaning: "大明" },
+  { stars: "*",    meaning: "明" }
+];
+
+const userInput = document.getElementById('userInput');
+const decodedContainer = document.getElementById('decodedText');
+
+// ========== 核心转换逻辑 ==========
+
+function performSuoyin() {
+  let text = userInput.value;
+
+  if (!text.trim()) {
+    decodedContainer.innerHTML = '<div class="placeholder-hint">请先在左侧输入内容...</div>';
+    return;
+  }
+
+  let resultHTML = text;
+
+  // 第一步：执行原有的索隐词替换（高亮显示）
+  mapping.forEach(item => {
+    const replacement = `<span class="reveal-highlight">${item.hidden}</span>`;
+    const parts = resultHTML.split(item.original);
+    resultHTML = parts.join(replacement);
+  });
+
+  // 第二步：执行星号反向解码逻辑
+  // 将文本中连续的 * 号替换为对应的隐喻词
+  starDecoding.forEach(item => {
+    // 全局替换对应的星号组合
+    // 例如：把所有的 **** 替换为 <span class="reveal-highlight">悼明讽清</span>
+    const replacement = `<span class="reveal-highlight" style="color: var(--red-seal); border-bottom: 2px dashed var(--red-seal);">${item.meaning}</span>`;
+    
+    // 使用 split/join 进行全局替换
+    const parts = resultHTML.split(item.stars);
+    resultHTML = parts.join(replacement);
+  });
+
+  decodedContainer.innerHTML = resultHTML;
+}
+
+// 支持按 Ctrl+Enter 快速提交
+userInput.addEventListener('keydown', function(e) {
+  if (e.ctrlKey && e.key === 'Enter') {
+    performSuoyin();
+  }
+});
+</script>
+
+</body>
+</html>

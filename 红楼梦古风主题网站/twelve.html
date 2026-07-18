@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼梦 · 金陵十二钗</title>
+<script src="jquery-4.0.0.js"></script>
+  <script src="jquery-ui.js"></script>
+
+<style>
+/* ========== CSS 变量 ========== */
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.3);
+  --ink:         #1a0c05;
+  --parchment:   #f5ead2;
+  --red-seal:    #8b1a1a;
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+/* ========== 全局 ========== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: #050201; 
+  /* 页面加载时的淡入效果 */
+  animation: fadeInPage 2.5s ease-out forwards;
+  font-family: var(--font-main);
+  color: var(--parchment);
+  min-height: 100vh;
+  /* 大观园图作为全局背景底纹（固定，不随滚动移动） */
+  background:
+    linear-gradient(180deg,
+      rgba(5,2,1,.88) 0%,
+      rgba(5,2,1,.70) 15%,
+      rgba(5,2,1,.78) 85%,
+      rgba(5,2,1,.94) 100%
+    ),
+    url('image/大观园全景图.png') center top / cover fixed;
+ cursor: url('image/GIF/通灵箭头.png') 0 0, pointer;
+}
+.btn-back, .btn-convert, a {
+  cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+  }
+@keyframes fadeInPage {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ========== 导航栏（与主页完全一致） ========== */
+.navbar {
+  position: fixed;
+  top:0; left:0; right:0;
+  z-index: 100;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  background: linear-gradient(180deg, rgba(8,4,2,.97) 0%, rgba(8,4,2,.88) 100%);
+  border-bottom: 1px solid var(--gold-dim);
+  box-shadow: 0 2px 24px rgba(0,0,0,.55), 0 1px 0 rgba(201,168,76,.18);
+}
+.navbar-logo {
+  display: flex; align-items: center;
+  text-decoration: none; flex-shrink: 0;
+}
+.navbar-logo img {
+  height: 90px; width: auto;
+  filter: drop-shadow(0 0 8px rgba(201,168,76,.55));
+  transition: filter .35s;
+}
+.navbar-logo:hover img { filter: drop-shadow(0 0 16px rgba(201,168,76,.9)); }
+.nav-links { display: flex; list-style: none; gap: 0; }
+.nav-links li a {
+  display: block; padding: 8px 26px;
+  text-decoration: none; font-size: 15px;
+  letter-spacing: 4px; color: rgba(235,210,165,.75);
+  position: relative; transition: color .3s;
+}
+.nav-links li a::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 50%; right: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transition: left .35s ease, right .35s ease;
+}
+.nav-links li a:hover,
+.nav-links li a.active { color: var(--gold); }
+.nav-links li a:hover::after,
+.nav-links li a.active::after { left: 20%; right: 20%; }
+
+/* 当前页高亮 */
+.nav-links li a[href="twelve.html"] { color: var(--gold); }
+.nav-links li a[href="twelve.html"]::after { left: 20%; right: 20%; }
+
+/* ========== 页头横幅 ========== */
+.page-hero {
+  position: relative;
+  padding: 130px 5% 70px;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* 大观园背景区域强化显示 */
+.page-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    url('image/大观园全景图.png') center center / cover no-repeat;
+  opacity: .35;
+  z-index: 0;
+}
+.page-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(5,2,1,.55) 0%,
+      rgba(5,2,1,.25) 50%,
+      rgba(5,2,1,.9) 100%
+    );
+  z-index: 1;
+}
+
+.page-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.page-eyebrow {
+  font-size: clamp(12px, 1.3vw, 14px);
+  letter-spacing: 9px;
+  color: rgba(220,195,140,.6);
+  margin-bottom: 18px;
+}
+.page-title {
+  font-size: clamp(44px, 7vw, 88px);
+  font-weight: 700;
+  letter-spacing: 18px;
+  color: var(--gold);
+  text-shadow:
+    0 0 30px rgba(201,168,76,.8),
+    0 0 70px rgba(201,168,76,.35);
+  animation: titleBreathe 5s ease-in-out infinite;
+}
+@keyframes titleBreathe {
+  0%,100% { text-shadow: 0 0 20px rgba(201,168,76,.6), 0 0 50px rgba(201,168,76,.25); }
+  50%      { text-shadow: 0 0 50px rgba(201,168,76,1),  0 0 100px rgba(201,168,76,.5); }
+}
+.page-sub {
+  margin-top: 14px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  letter-spacing: 7px;
+  color: rgba(210,185,140,.65);
+}
+.page-rule {
+  margin: 22px auto 0;
+  width: clamp(100px, 20vw, 260px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.page-caption {
+  margin-top: 16px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  letter-spacing: 5px;
+  color: rgba(225,200,155,.75);
+  line-height: 2;
+}
+
+
+
+
+/* ========== 分隔线 ========== */
+.sec-divider {
+  text-align: center;
+  padding: 8px 0;
+}
+.sec-divider::before, .sec-divider::after {
+  content: '';
+  display: inline-block;
+  width: clamp(50px, 12vw, 160px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim));
+  vertical-align: middle;
+  margin: 0 16px;
+}
+.sec-divider::after { background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.sec-divider span { color: var(--gold); font-size: 18px; }
+
+/* ========== 册页样式说明区 ========== */
+.册页说明 {
+  max-width: 820px;
+  margin: 0 auto 60px;
+  padding: 32px 38px;
+  border: 1px solid rgba(201,168,76,.2);
+  background: rgba(12,6,2,.6);
+  text-align: center;
+  position: relative;
+}
+.册页说明::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(201,168,76,.08);
+  pointer-events: none;
+}
+.册页说明 p {
+  font-size: 15px;
+  line-height: 2.4;
+  color: rgba(215,190,150,.8);
+  letter-spacing: 2px;
+}
+.册页说明 .quote {
+  color: var(--gold);
+  font-size: 17px;
+  letter-spacing: 4px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+/* ========== 手风琴人物展示区 ========== */
+.accordion-section {
+  padding: 0 5% 40px;
+}
+.accordion-wrap {
+  display: flex;
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 420px;
+  gap: 4px;
+}
+.accordion-item {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(201,168,76,.15);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: flex .6s cubic-bezier(0.25,0.46,0.45,0.94);
+  min-width: 48px;
+}
+.accordion-item:hover,
+.accordion-item.active {
+  flex: 5;
+  border-color: rgba(201,168,76,.5);
+  box-shadow: 0 0 30px rgba(201,168,76,.15);
+}
+.accordion-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  transition: filter .5s;
+  filter: sepia(20%) brightness(.75);
+}
+.accordion-item:hover img,
+.accordion-item.active img {
+  filter: sepia(0%) brightness(1);
+}
+/* 人物名字标签 */
+.accordion-label {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 14px 10px;
+  background: linear-gradient(transparent, rgba(5,2,1,.85));
+  text-align: center;
+  writing-mode: horizontal-tb;
+  transition: all .5s;
+}
+.accordion-label .name {
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  text-shadow: 0 0 8px rgba(201,168,76,.5);
+  white-space: nowrap;
+}
+.accordion-label .alias {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: rgba(200,175,140,.5);
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity .4s;
+}
+.accordion-item:hover .alias,
+.accordion-item.active .alias {
+  opacity: 1;
+}
+/* 收起状态下竖排文字 */
+.accordion-item:not(:hover):not(.active) .accordion-label {
+  writing-mode: vertical-rl;
+  padding: 10px 6px;
+  top: 0;
+  bottom: 0;
+  left: auto;
+  right: 0;
+  width: auto;
+  background: linear-gradient(90deg, transparent, rgba(5,2,1,.75));
+}
+.accordion-item:not(:hover):not(.active) .name {
+  font-size: 14px;
+  letter-spacing: 6px;
+}
+/* 手风琴标题 */
+.accordion-title {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.accordion-title h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  letter-spacing: 12px;
+  color: var(--gold);
+  text-shadow: 0 0 16px rgba(201,168,76,.35);
+}
+.accordion-title .en {
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: rgba(200,175,140,.4);
+  margin-top: 6px;
+}
+.accordion-title .rule {
+  width: 120px;
+  height: 1px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+
+/* ========== 十二钗人物卡片区 ========== */
+.chars-section {
+  padding: 0 5% 100px;
+}
+
+/* 每位人物：图文并排 */
+.char-entry {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 0;
+  max-width: 1100px;
+  margin: 0 auto 50px;
+  border: 1px solid rgba(201,168,76,.18);
+  background: rgba(10,5,2,.62);
+  position: relative;
+  transition: border-color .4s, box-shadow .4s;
+}
+.char-entry:hover {
+  border-color: rgba(201,168,76,.45);
+  box-shadow: 0 8px 40px rgba(0,0,0,.4), 0 0 24px rgba(201,168,76,.08);
+}
+
+/* 偶数项左右翻转 */
+.char-entry.reverse {
+  grid-template-columns: 1fr 220px;
+}
+.char-entry.reverse .char-portrait { order: 2; }
+.char-entry.reverse .char-text    { order: 1; }
+
+/* 人物图像列 */
+.char-portrait {
+  position: relative;
+  overflow: hidden;
+}
+.char-portrait img {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  filter: sepia(12%) brightness(.9);
+  transition: filter .5s ease, transform .5s ease;
+}
+.char-entry:hover .char-portrait img {
+  filter: sepia(0%) brightness(1.0);
+  transform: scale(1.04);
+}
+/* 图像右侧渐变融合 */
+.char-portrait::after {
+  content: '';
+  position: absolute;
+  top:0; bottom:0; right:0;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, rgba(10,5,2,.62));
+  pointer-events: none;
+}
+.char-entry.reverse .char-portrait::after {
+  right: auto; left: 0;
+  background: linear-gradient(90deg, rgba(10,5,2,.62), transparent);
+}
+
+/* 序号标 */
+.char-num {
+  position: absolute;
+  top: 14px; left: 14px;
+  width: 32px; height: 32px;
+  border: 1px solid rgba(201,168,76,.5);
+  background: rgba(0,0,0,.55);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0;
+  z-index: 2;
+}
+
+/* 文字列 */
+.char-text {
+  padding: 32px 34px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+/* 人物名 */
+.char-name-zh {
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(201,168,76,.3);
+  margin-bottom: 4px;
+}
+/* 人物别称/绰号 */
+.char-alias {
+  font-size: 13px;
+  letter-spacing: 4px;
+  color: rgba(200,175,130,.5);
+  margin-bottom: 18px;
+}
+
+/* 分隔小线 */
+.char-rule {
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  margin-bottom: 16px;
+}
+
+/* 外貌 */
+.char-label {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.45);
+  margin-bottom: 6px;
+}
+.char-looks {
+  font-size: 14px;
+  letter-spacing: 2px;
+  line-height: 2.2;
+  color: rgba(220,195,155,.82);
+  margin-bottom: 18px;
+  font-style: italic;
+}
+
+/* 判词 */
+.char-poem-wrap {
+  border-left: 2px solid rgba(201,168,76,.4);
+  padding-left: 14px;
+  margin-bottom: 14px;
+}
+.char-poem {
+  font-size: 14px;
+  letter-spacing: 3px;
+  line-height: 2.4;
+  color: rgba(225,200,155,.88);
+}
+
+/* 性格简介 */
+.char-desc {
+  font-size: 13px;
+  line-height: 2.2;
+  color: rgba(200,175,140,.7);
+  letter-spacing: 1px;
+}
+
+/* 正册/副册标 */
+.册别 {
+  position: absolute; /* 【关键】让它悬浮起来 */
+  top: 16px;          /* 【关键】距离顶部位置 */
+  right: 30px;        /* 【关键】距离右侧位置 */
+  width: 60px;        /* 图标宽度 */
+  height: 90px;       /* 图标高度 */
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  
+  z-index: 10;        /* 【建议】确保它在最上层，不被文字遮挡 */
+  
+  /* --- 新增修饰样式 --- */
+  /* 1. 金色细边框，带一点透明度，显得不那么生硬 */
+  border: 1px solid rgba(139, 26, 26, 0.5); 
+  /* 2. 圆角，让边框更柔和 */
+  border-radius: 4px; 
+  /* 3. 内阴影，增加立体感和古朴感 */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 0 10px rgba(201, 168, 76, 0.1);
+  /* 4. 背景色，防止图片透明部分直接透出底色，加一点点暖色底 */
+  background-color:rgba(139, 26, 26, 0.05);
+  /* 5. 过渡动画，让悬停效果更丝滑 */
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+   
+}
+
+/* 鼠标悬停样式 */
+.char-entry:hover .册别 {
+  /* 1. 边框变亮、变实 */
+  border-color: rgba(139, 26, 26, 0.9);
+  /* 2. 图标轻微放大 */
+  transform: scale(1.08);
+  /* 3. 增加外发光，营造“灵气”感 */
+  box-shadow: 0 8px 20px rgba(139, 26, 26, 0.25), inset 0 0 15px rgba(139, 26, 26, 0.2);
+  /* 4. 稍微提高亮度 */
+  filter: brightness(1.1);
+}
+/* ========== 页脚 ========== */
+footer {
+  padding: 48px 5%;
+  border-top: 1px solid rgba(201,168,76,.1);
+  background: rgba(5,2,1,.97);
+  text-align: center;
+}
+.footer-logo {
+  font-size: 26px; letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(201,168,76,.35);
+  margin-bottom: 12px;
+}
+.footer-rule {
+  margin: 14px auto;
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+footer p {
+  font-size: 12px; letter-spacing: 3px;
+  color: rgba(200,175,130,.28);
+  line-height: 2.2;
+}
+
+
+/* ========== 固定定位元素 (position: fixed) ========== */
+/* 右侧“返回顶部”按钮 - 朱红印章/玉佩风格 */
+.back-to-top {
+    position: fixed;
+    bottom: 40px;
+    right: 30px;
+    z-index: 1000;
+    
+    /* 布局：竖排文字 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    
+    /*  typography */
+    font-family: var(--font-main);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    writing-mode: vertical-rl; /* 竖排 */
+    text-orientation: upright;
+    color: var(--gold-light); /* 描金文字 */
+    
+    /* 外观：朱红印章/玉佩质感 */
+    width: 44px;
+    height: 110px;
+    padding: 12px 0;
+    background: linear-gradient(135deg, #7a1e1e 0%, #520e0e 100%); /* 深红渐变 */
+    border: 1px solid rgba(201, 168, 76, 0.3); /* 金色细边 */
+    border-radius: 22px; /* 大圆角，形成椭圆玉牌感 */
+    
+    /* 光影：模拟玉石温润感 */
+    box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.6), /* 内阴影增加厚度感 */
+        0 4px 10px rgba(0, 0, 0, 0.5),  /* 投影 */
+        0 0 0 1px rgba(70, 10, 10, 0.5); /* 外轮廓 */
+        
+    /* 动画过渡 */
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0.85;
+}
+
+/* 顶部装饰：模拟穿绳孔或云纹 */
+.back-to-top::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(201, 168, 76, 0.2);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* 底部装饰：简单的流线纹 */
+.back-to-top::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    width: 1px;
+    height: 15px;
+    background: linear-gradient(to bottom, transparent, rgba(201, 168, 76, 0.4), transparent);
+}
+
+/* 悬停效果：金玉满堂，流光溢彩 */
+.back-to-top:hover {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02); /* 上浮并微放大 */
+    background: linear-gradient(135deg, #922626 0%, #6b1414 100%); /* 变亮 */
+    border-color: var(--gold);
+    color: #fff; /* 文字变亮白 */
+    text-shadow: 0 0 5px var(--gold);
+    
+    /* 增强发光 */
+    box-shadow: 
+        inset 0 0 15px rgba(0,0,0,0.4),
+        0 10px 25px rgba(0, 0, 0, 0.6),
+        0 0 15px rgba(201, 168, 76, 0.3); /* 金色光晕 */
+}
+
+/* 点击时的微反馈 */
+.back-to-top:active {
+    transform: translateY(-2px) scale(0.98);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+</style>
+</head>
+<body>
+  <!-- 背景音乐 -->
+<audio src="audio/晴雯歌.mp3" autoplay loop></audio>
+  <!-- 固定定位元素展示 -->
+    <a href="#" class="back-to-top" title="回顶">溯源</a>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar">
+  <a href="hongloumeng.html" class="navbar-logo">
+    <img src="image/红楼梦logo.png" alt="红楼梦">
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html">太虚幻境</a></li>
+    <li><a href="#" class="active">金陵十二钗</a></li>
+    <li><a href="轮回世上人.html">轮回世上人</a></li>
+    <li><a href="曲演红楼梦.html">曲演红楼梦</a></li>
+  </ul>
+</nav>
+
+<!-- ========== 页头横幅 ========== -->
+<header class="page-hero">
+  <div class="page-hero-content">
+    <p class="page-eyebrow">太虚幻境 · 薄命司 · 正册</p>
+    <h1 class="page-title">金陵十二钗</h1>
+    <p class="page-sub">THE TWELVE BEAUTIES OF JINLING</p>
+    <div class="page-rule"></div>
+    <p class="page-caption">
+      厚地高天，堪叹古今情不尽<br>痴男怨女，可怜风月债难偿
+    </p>
+  </div>
+</header>
+
+<!-- ========== 册页说明 ========== -->
+<section style="padding: 60px 5% 0">
+  <div class="册页说明">
+    <span class="quote">「游幻境指迷十二钗&nbsp;&nbsp;饮仙醪曲演红楼梦」</span>
+    <p>
+      太虚幻境薄命司内，有金陵十二钗正册、副册、又副册三本册子，记录了荣宁二府中最重要的女子命运。
+      宝玉梦游时，曾翻阅正册，见其中有图有词，皆是判词隐语，预示着这些女儿们的最终命运——
+      繁华散尽，香消玉殒，令人扼腕叹息。
+    </p>
+  </div>
+</section>
+
+<!-- ========== 手风琴人物展示 ========== -->
+<section class="accordion-section">
+  <div class="accordion-title">
+    <h2>十二钗 · 异世风韵</h2>
+    <div class="en">THE TWELVE BEAUTIES · ANIME STYLE</div>
+    <div class="rule"></div>
+  </div>
+  <div class="accordion-wrap" id="accordion">
+    <div class="accordion-item" data-name="林黛玉" data-alias="绛珠仙草 · 潇湘妃子">
+      <img src="image/人物照（动漫风）/林黛玉.jpg" alt="林黛玉">
+      <div class="accordion-label"><div class="name">林黛玉</div><div class="alias">绛珠仙草 · 潇湘妃子</div></div>
+    </div>
+    <div class="accordion-item" data-name="薛宝钗" data-alias="雪中金簪 · 蘅芜君">
+      <img src="image/人物照（动漫风）/薛宝钗.jpg" alt="薛宝钗">
+      <div class="accordion-label"><div class="name">薛宝钗</div><div class="alias">雪中金簪 · 蘅芜君</div></div>
+    </div>
+    <div class="accordion-item" data-name="贾元春" data-alias="深宫榴花 · 贤德贵妃">
+      <img src="image/人物照（动漫风）/贾元春.jpg" alt="贾元春">
+      <div class="accordion-label"><div class="name">贾元春</div><div class="alias">深宫榴花 · 贤德贵妃</div></div>
+    </div>
+    <div class="accordion-item" data-name="史湘云" data-alias="枕霞旧友 · 海棠春睡">
+      <img src="image/人物照（动漫风）/史湘云.jpg" alt="史湘云">
+      <div class="accordion-label"><div class="name">史湘云</div><div class="alias">枕霞旧友 · 海棠春睡</div></div>
+    </div>
+    <div class="accordion-item" data-name="贾探春" data-alias="蕉下客 · 千里东风">
+      <img src="image/人物照（动漫风）/贾探春.jpg" alt="贾探春">
+      <div class="accordion-label"><div class="name">贾探春</div><div class="alias">蕉下客 · 千里东风</div></div>
+    </div>
+    <div class="accordion-item" data-name="贾迎春" data-alias="二木头 · 金闺花柳">
+      <img src="image/人物照（动漫风）/贾迎春.jpg" alt="贾迎春">
+      <div class="accordion-label"><div class="name">贾迎春</div><div class="alias">二木头 · 金闺花柳</div></div>
+    </div>
+    <div class="accordion-item" data-name="贾惜春" data-alias="藕榭居士 · 青灯古佛">
+      <img src="image/人物照（动漫风）/贾惜春.jpg" alt="贾惜春">
+      <div class="accordion-label"><div class="name">贾惜春</div><div class="alias">藕榭居士 · 青灯古佛</div></div>
+    </div>
+    <div class="accordion-item" data-name="王熙凤" data-alias="凤辣子 · 机关算尽">
+      <img src="image/人物照（动漫风）/王熙凤.jpg" alt="王熙凤">
+      <div class="accordion-label"><div class="name">王熙凤</div><div class="alias">凤辣子 · 机关算尽</div></div>
+    </div>
+    <div class="accordion-item" data-name="李纨" data-alias="稻香老农 · 槁木死灰">
+      <img src="image/人物照（动漫风）/李纨.jpg" alt="李纨">
+      <div class="accordion-label"><div class="name">李纨</div><div class="alias">稻香老农 · 槁木死灰</div></div>
+    </div>
+    <div class="accordion-item" data-name="秦可卿" data-alias="兼钗黛之美 · 太虚幻境">
+      <img src="image/人物照（动漫风）/秦可卿.jpg" alt="秦可卿">
+      <div class="accordion-label"><div class="name">秦可卿</div><div class="alias">兼钗黛之美 · 太虚幻境</div></div>
+    </div>
+    <div class="accordion-item" data-name="巧姐" data-alias="凤姐之女 · 逢凶化吉">
+      <img src="image/人物照（动漫风）/巧儿.jpg" alt="巧姐">
+      <div class="accordion-label"><div class="name">巧姐</div><div class="alias">凤姐之女 · 逢凶化吉</div></div>
+    </div>
+    <div class="accordion-item" data-name="妙玉" data-alias="槛外人 · 孤高自许">
+      <img src="image/人物照（动漫风）/妙玉.jpg" alt="妙玉">
+      <div class="accordion-label"><div class="name">妙玉</div><div class="alias">槛外人 · 孤高自许</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 金陵十二钗人物区 ========== -->
+<section class="chars-section">
+
+  <!-- 1. 林黛玉 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/林黛玉.png" alt="林黛玉">
+      <div class="char-num">一</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="林黛玉-木芙蓉" style="background-image: url('image/十二花/林黛玉-木芙蓉.png');"></div>
+      <div class="char-name-zh">林黛玉</div>
+      <div class="char-alias">绛珠仙草转世 · 潇湘妃子</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        两弯似蹙非蹙罥烟眉，一双似喜非喜含情目。态生两靥之愁，娇袭一身之病。
+        泪光点点，娇喘微微。闲静时如姣花照水，行动处似弱柳扶风。
+        心较比干多一窍，病如西子胜三分。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          可叹停机德，堪怜咏絮才。<br>
+          玉带林中挂，金簪雪里埋。
+        </div>
+      </div>
+      <div class="char-desc">
+        前身为绛珠仙草，以泪还神瑛侍者灌溉之恩。才情卓绝，工诗善画，体质孱弱，
+        寄居荣府，与宝玉情深意重，终因金玉良缘含恨而逝，焚稿断痴情，魂归离恨天。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 2. 薛宝钗 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/薛宝钗 .png" alt="薛宝钗">
+      <div class="char-num">二</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="薛宝钗-牡丹" style="background-image: url('image/十二花/薛宝钗-牡丹.png');"></div>
+      <div class="char-name-zh">薛宝钗</div>
+      <div class="char-alias">雪中蕴金簪 · 蘅芜君</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        唇不点而红，眉不画而翠，脸若银盆，眼如水杏。
+        罕言寡语，人谓藏愚；安分随时，自云守拙。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          可叹停机德，堪怜咏絮才。<br>
+          玉带林中挂，金簪雪里埋。
+        </div>
+      </div>
+      <div class="char-desc">
+        薛家千金，温柔敦厚，博学多才，守金锁配通灵之说。
+        虽得嫁宝玉，却始终是"金玉良缘"下的孤独守望者，
+        最终落得"独守空闺"，冷月中空悲切。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 3. 贾元春 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/贾元春.png" alt="贾元春">
+      <div class="char-num">三</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="贾元春-石榴花" style="background-image: url('image/十二花/贾元春-石榴花.png');"></div>
+      <div class="char-name-zh">贾元春</div>
+      <div class="char-alias">深宫榴花魂 · 贤德贵妃</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        皇家威仪、富贵雍容，入宫为妃，荣耀一时，终难逃薄命。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          二十年来辨是非，榴花开处照宫闱。<br>
+          三春争及初春景，虎兕相逢大梦归。
+        </div>
+      </div>
+      <div class="char-desc">
+        贾政之女，才德兼备，入宫后位封贵妃，省亲之日荣耀无限。
+        然宫廷险恶，终因政治倾轧含冤离世，一腔哀怨付东风，
+        荣国府亦因此失去庇护，加速衰败。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 4. 史湘云 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/史湘云.png" alt="史湘云">
+      <div class="char-num">四</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="史湘云-海棠" style="background-image: url('image/十二花/史湘云-海棠.png');"></div>
+      <div class="char-name-zh">史湘云</div>
+      <div class="char-alias">女儿做英豪 · 枕霞旧友</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        蜂腰猿背，鹤势螂形，娇憨爽朗，英气洒脱，
+        笑语连珠，不拘礼法，男装亦英俊，芍药裀上眠，豪情不减须眉。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          富贵又何为，襁褓之间父母违。<br>
+          展眼吊斜晖，湘江水逝楚云飞。
+        </div>
+      </div>
+      <div class="char-desc">
+        史侯府千金，幼年父母双亡，由叔婶抚养。豪爽大方，才思敏捷，
+        与宝玉最为相知。嫁卫若兰后夫婿早亡，终究难逃薄命之命，
+        湘江水逝，楚云飘散。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 5. 贾探春 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/贾探春.png" alt="贾探春">
+      <div class="char-num">五</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="贾探春-杏花" style="background-image: url('image/十二花/贾探春-杏花.png');"></div>
+      <div class="char-name-zh">贾探春</div>
+      <div class="char-alias">千里梦归人 · 蕉下客</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        削肩细腰，长挑身材，鸭蛋脸面，俊眼修眉，顾盼神飞，文彩精华，见之忘俗。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          才自精明志自高，生于末世运偏消。<br>
+          清明涕送江边望，千里东风一梦遥。
+        </div>
+      </div>
+      <div class="char-desc">
+        因庶出身份敏感，刻意与生母赵姨娘保持距离，不认贾环为弟。
+        抄检大观园时，唯一敢正面反抗的小姐。
+        怒打王善保家的一记耳光，痛斥 “大族人家，自杀自灭，一败涂地”，清醒预见贾府内斗亡家的结局。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 6. 贾迎春 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <!--  -->
+      <img src="image/贾迎春.png" alt="贾迎春" style="filter:sepia(20%) hue-rotate(10deg) brightness(.9)">
+      <div class="char-num">六</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="贾迎春-迎春花" style="background-image: url('image/十二花/贾迎春-迎春花.png');"></div>
+      <div class="char-name-zh">贾迎春</div>
+      <div class="char-alias">闺中弱柳身 · 二木头</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        肌肤微丰，合中身材，腮凝新荔，鼻腻鹅脂，
+        温柔沉默，观之可亲，然懦弱无能，人称"二木头"。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          子系中山狼，得志便猖狂。<br>
+          金闺花柳质，一载赴黄粱。
+        </div>
+      </div>
+      <div class="char-desc">
+        贾赦之女，生性懦弱，不善争竞，被父亲以还债为由嫁给恶棍孙绍祖，
+        备受凌辱，不到一年便含冤离世，令人扼腕，"金闺花柳质，一载赴黄粱"。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 7. 贾惜春 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/贾惜春.png" alt="贾惜春">
+      <div class="char-num">七</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="贾惜春-水仙花" style="background-image: url('image/十二花/贾惜春-水仙花.png');"></div>
+      <div class="char-name-zh">贾惜春</div>
+      <div class="char-alias">青灯渡芳华 · 藕榭居士</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        身量未足，形容尚小，稚气未脱，孤僻冷漠，
+        善绘画，冷眼旁观，早生出世之心，视红尘为浮云。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          勘破三春景不长，缁衣顿改昔年妆。<br>
+          可怜绣户侯门女，独卧青灯古佛旁。
+        </div>
+      </div>
+      <div class="char-desc">
+        贾珍之妹，年纪最幼，却早慧冷情，目睹兄嫂丑事后愈加心灰意冷。
+        亲手绘制大观园全景图，才艺不凡。最终遁入空门，青灯古佛伴余生。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 8. 王熙凤 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/王熙凤.png" alt="王熙凤">
+      <div class="char-num">八</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="王熙凤-玫瑰花" style="background-image: url('image/十二花/王熙凤-玫瑰花.png');"></div>
+      <div class="char-name-zh">王熙凤</div>
+      <div class="char-alias">冰山栖雌凤 · 凤辣子</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        一双丹凤三角眼，两弯柳叶吊梢眉，身量苗条，体格风骚。
+        粉面含春威不露，丹唇未启笑先闻。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          凡鸟偏从末世来，都知爱慕此生才。<br>
+          一从二令三人木，哭向金陵事更哀。
+        </div>
+      </div>
+      <div class="char-desc">
+        荣府实际管家，精明强干，八面玲珑，掌管家族大小事务。
+        心狠手辣，机关算尽，以弄权揽财著称。
+        最终机关算尽太聪明，反误了卿卿性命，落得凄凉收场。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 9. 李纨 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/李纨.png" alt="李纨">
+      <div class="char-num">九</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="李纨-寒梅" style="background-image: url('image/十二花/李纨-寒梅.png');"></div>
+      <div class="char-name-zh">李纨</div>
+      <div class="char-alias">稻香挽霜花 · 稻香老农</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        素净端方，温厚持重，青年守寡，以教子为志，
+        虽居大观园，却如槁木死灰，淡泊红尘。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          桃李春风结子完，到头谁似一盆兰。<br>
+          如冰水好空相妒，枉与他人作笑谈。
+        </div>
+      </div>
+      <div class="char-desc">
+        贾珠之妻，珠死后守寡抚子，在大观园中开设诗社，
+        资助众姐妹吟诗作赋。温厚贤淑，以节守名，
+        晚年虽获凤冠霞帔，却终究是镜花水月，徒留叹息。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 10. 秦可卿 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/秦可卿.png" alt="秦可卿">
+      <div class="char-num">十</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="秦可卿-并蒂花" style="background-image: url('image/十二花/秦可卿-并蒂花.png');"></div>
+      <div class="char-name-zh">秦可卿</div>
+      <div class="char-alias">风月幻情身 · 可卿</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        其鲜艳妩媚，有似乎宝钗；风流袅娜，则又如黛玉。
+        兼钗黛之美于一身，温柔可人，令人爱怜。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          情天情海幻情身，情既相逢必主淫。<br>
+          漫言不肖皆荣出，造衅开端实在宁。
+        </div>
+      </div>
+      <div class="char-desc">
+        贾蓉之妻，宁国府长孙媳，美貌无双，深受贾母喜爱。
+        太虚幻境中有警幻仙姑之妹之称。
+        因身陷宁府秽事，郁郁成疾，年轻早逝，托梦凤姐留下预言。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 11. 巧姐 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/巧姐.png" alt="巧姐">
+      <div class="char-num">十一</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="巧姐-牵牛花" style="background-image: url('image/十二花/巧姐-牵牛花.png');"></div>
+      <div class="char-name-zh">巧姐</div>
+      <div class="char-alias">荒村遇恩人 · 凤姐之女</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        稚拙纯真，命运多舛，幼年即遭家道中落，
+        生于富贵之家，却命运转折，因昔日善缘而得救。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          势败休云贵，家亡莫论亲。<br>
+          偶因济刘氏，巧得遇恩人。
+        </div>
+      </div>
+      <div class="char-desc">
+        王熙凤之女，名字由刘姥姥所取，含"巧"字寓意逢凶化吉。
+        贾府败落后，众亲皆不顾，唯有昔日被凤姐救济的刘姥姥出手相助，
+        接回乡下藏身，以善报善，应了判词中的"偶因济刘氏"。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 12.  妙玉 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/妙玉.png" alt="妙玉">
+      <div class="char-num">十二</div>
+    </div>
+    <div class="char-text">
+      <div class="册别" title="妙玉-红梅" style="background-image: url('image/十二花/妙玉-红梅.png');"></div>
+      <div class="char-name-zh">妙玉</div>
+      <div class="char-alias">自诩槛外人 · 栊翠庵尼</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        清冷孤高，才华馥郁，带发修行，气质绝尘，
+        以名贵茶器待客，以梅花雪水烹茶，孤高自许，目下无尘。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          欲洁何曾洁，云空未必空。<br>
+          可怜金玉质，终陷淖泥中。
+        </div>
+      </div>
+      <div class="char-desc">
+        苏州人氏，幼年体弱多病，入佛门带发修行，寄住大观园栊翠庵。
+        洁癖过甚，曲高和寡，虽有红尘之念却强自压抑，
+        终落得"终陷淖泥"的悲剧结局。
+      </div>
+    </div>
+  </div>
+  <div class="sec-divider"><span>✦</span></div>
+
+</section>
+
+<!-- ========== 页脚 ========== -->
+<footer>
+  <div class="footer-logo">红楼梦</div>
+  <div class="footer-rule"></div>
+  <p>千红一哭，万艳同悲 · 金陵十二钗，薄命司中永留香</p>
+  <p style="margin-top:8px">本站为《红楼梦》文化展示网站 · 仅供学习交流之用</p>
+</footer>
+
+<script src="jquery-4.0.0.js"></script>
+<script>
+$(function () {
+  /* ========== 手风琴交互 ========== */
+  $('#accordion').on('click', '.accordion-item', function () {
+    var $this = $(this);
+    // 如果已激活则收起
+    if ($this.hasClass('active')) {
+      $this.removeClass('active');
+      return;
+    }
+    // 移除其他激活项，激活当前
+    $this.siblings().removeClass('active');
+    $this.addClass('active');
+  });
+});
+</script>
+
+</body>
+</html>

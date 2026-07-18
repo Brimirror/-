@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>红楼梦 · 轮回世上人</title>
+<style>
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.3);
+  --ink:         #1a0c05;
+  --parchment:   #f5ead2;
+  --red-seal:    #8b1a1a;
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+/* ========== 全局 ========== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: #050201; 
+  animation: fadeInPage 2.5s ease-out forwards;
+  font-family: var(--font-main);
+  color: var(--parchment);
+  min-height: 100vh;
+  /* 背景图可以换成更具沧桑感的，或者沿用大观园但调整色调 */
+  background:
+    linear-gradient(180deg,
+      rgba(5,2,1,.88) 0%,
+      rgba(5,2,1,.70) 15%,
+      rgba(5,2,1,.78) 85%,
+      rgba(5,2,1,.94) 100%
+    ),
+    url('image/大观园全景图.png') center top / cover fixed;
+ cursor: url('image/GIF/通灵箭头.png') 0 0, pointer;
+}
+.btn-back, .btn-convert, a {
+  cursor: url('image/GIF/绛珠手指.png') 0 0, pointer;
+  }
+@keyframes fadeInPage {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ========== 导航栏 ========== */
+.navbar {
+  position: fixed;
+  top:0; left:0; right:0;
+  z-index: 100;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  background: linear-gradient(180deg, rgba(8,4,2,.97) 0%, rgba(8,4,2,.88) 100%);
+  border-bottom: 1px solid var(--gold-dim);
+  box-shadow: 0 2px 24px rgba(0,0,0,.55), 0 1px 0 rgba(201,168,76,.18);
+}
+.navbar-logo {
+  display: flex; align-items: center;
+  text-decoration: none; flex-shrink: 0;
+}
+.navbar-logo img {
+  height: 90px; width: auto;
+  filter: drop-shadow(0 0 8px rgba(201,168,76,.55));
+  transition: filter .35s;
+}
+.navbar-logo:hover img { filter: drop-shadow(0 0 16px rgba(201,168,76,.9)); }
+.nav-links { display: flex; list-style: none; gap: 0; }
+.nav-links li a {
+  display: block; padding: 8px 26px;
+  text-decoration: none; font-size: 15px;
+  letter-spacing: 4px; color: rgba(235,210,165,.75);
+  position: relative; transition: color .3s;
+}
+.nav-links li a::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 50%; right: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transition: left .35s ease, right .35s ease;
+}
+.nav-links li a:hover,
+.nav-links li a.active { color: var(--gold); }
+.nav-links li a:hover::after,
+.nav-links li a.active::after { left: 20%; right: 20%; }
+
+/* 当前页高亮 */
+.nav-links li a[href="reincarnation.html"] { color: var(--gold); }
+.nav-links li a[href="reincarnation.html"]::after { left: 20%; right: 20%; }
+
+/* ========== 单张滚动轮播样式 ========== */
+
+.scroll-single-hero {
+  position: relative;
+  height: 600px; /* 固定高度 */
+  overflow: hidden;
+  background-color: #050201;
+}
+
+/* 视窗：限制每次只显示一张图 */
+.scroll-viewport {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 轨道：包含所有图片，执行动画 */
+.scroll-track {
+  display: flex;
+  height: 100%;
+  width: 400%; /* 4张图，所以宽度是400% */
+  animation: slideScroll 12s ease-in-out infinite ; /* 15秒完成一轮循环 */
+}
+
+/* 单个幻灯片：占据视窗的100%宽度 */
+.scroll-slide {
+  width: 25%; /* 相对于 viewport 的 100% */
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.scroll-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 遮罩层 */
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, 
+    rgba(5,2,1,.70) 0%, 
+    rgba(5,2,1,.40) 50%, 
+    rgba(5,2,1,.95) 100%);
+  z-index: 1;
+}
+
+/* 内容层置顶 */
+.page-hero-content {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  text-align: center;
+  width: 100%;
+  padding: 0 5%;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+}
+
+@keyframes slideScroll {
+   /* 第1张：停留 */
+  0%, 20% { transform: translateX(0); }
+  
+  /* 第1张滑向第2张 (耗时5%) */
+  30% { transform: translateX(-25%); }
+  
+  /* 第2张：停留 */
+  30%, 45% { transform: translateX(-25%); }
+  
+  /* 第2张滑向第3张 */
+  60% { transform: translateX(-50%); }
+  
+  /* 第3张：停留 */
+  60%, 75% { transform: translateX(-50%); }
+  
+  /* 第3张滑向第4张(副本) */
+  90% { transform: translateX(-75%); }
+  
+  /* 循环衔接 */
+  100% { transform: translateX(-75%); }
+}
+
+.page-eyebrow {
+  font-size: clamp(12px, 1.3vw, 14px);
+  letter-spacing: 9px;
+  color: rgba(220,195,140,.6);
+  margin-bottom: 18px;
+}
+.page-title {
+  font-size: clamp(44px, 7vw, 88px);
+  font-weight: 700;
+  letter-spacing: 18px;
+  color: rgba(201,168,76,.35);
+  text-shadow: 0 0 30px rgba(201,168,76,.2), 0 0 70px rgba(201,168,76,.1);
+  animation: titleBreathe 5s ease-in-out infinite;
+}
+@keyframes titleBreathe {
+  0%,100% { text-shadow: 0 0 20px rgba(119, 96, 31, 0.6), 0 0 50px rgba(201,168,76,.25); }
+  50%      { text-shadow: 0 0 50px rgba(201,168,76,1),  0 0 100px rgba(201,168,76,.5); }
+}
+.page-sub {
+  margin-top: 14px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  letter-spacing: 7px;
+  color: rgba(210,185,140,.35);
+}
+.page-rule {
+  margin: 22px auto 0;
+  width: clamp(100px, 20vw, 260px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.page-caption {
+  margin-top: 16px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  letter-spacing: 5px;
+  color: rgba(225,200,155,.75);
+  line-height: 2;
+}
+.side-poem {
+  position: absolute;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: clamp(10px, 1.1vw, 13px);
+  letter-spacing: 5px;
+  color: rgba(201,168,76,.18);
+  line-height: 2.5;
+  z-index: 2;
+  top: 50%; transform: translateY(-50%);
+  user-select: none;
+}
+
+/* ========== 分隔线 ========== */
+.sec-divider {
+  text-align: center;
+  padding: 8px 0;
+}
+.sec-divider::before, .sec-divider::after {
+  content: '';
+  display: inline-block;
+  width: clamp(50px, 12vw, 160px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim));
+  vertical-align: middle;
+  margin: 0 16px;
+}
+.sec-divider::after { background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.sec-divider span { color: var(--gold); font-size: 18px; }
+
+/* ========== 说明区 ========== */
+.册页说明 {
+  max-width: 820px;
+  margin: 0 auto 60px;
+  padding: 32px 38px;
+  border: 1px solid rgba(201,168,76,.2);
+  background: rgba(12,6,2,.6);
+  text-align: center;
+  position: relative;
+}
+.册页说明::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(201,168,76,.08);
+  pointer-events: none;
+}
+.册页说明 p {
+  font-size: 15px;
+  line-height: 2.4;
+  color: rgba(215,190,150,.8);
+  letter-spacing: 2px;
+}
+.册页说明 .quote {
+  color: var(--gold);
+  font-size: 17px;
+  letter-spacing: 4px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+/* ========== 人物卡片区 ========== */
+.chars-section { padding: 0 5% 100px; }
+
+.char-entry {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 0;
+  max-width: 1100px;
+  margin: 0 auto 50px;
+  border: 1px solid rgba(201,168,76,.18);
+  background: rgba(10,5,2,.62);
+  position: relative;
+  transition: border-color .4s, box-shadow .4s;
+}
+.char-entry:hover {
+  border-color: rgba(201,168,76,.45);
+  box-shadow: 0 8px 40px rgba(0,0,0,.4), 0 0 24px rgba(201,168,76,.08);
+}
+.char-entry.reverse { grid-template-columns: 1fr 220px; }
+.char-entry.reverse .char-portrait { order: 2; }
+.char-entry.reverse .char-text    { order: 1; }
+
+.char-portrait {
+  position: relative;
+  overflow: hidden;
+}
+.char-portrait img {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  filter: sepia(12%) brightness(.9);
+  transition: filter .5s ease, transform .5s ease;
+}
+.char-entry:hover .char-portrait img {
+  filter: sepia(0%) brightness(1.0);
+  transform: scale(1.04);
+}
+.char-portrait::after {
+  content: '';
+  position: absolute;
+  top:0; bottom:0; right:0;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, rgba(10,5,2,.62));
+  pointer-events: none;
+}
+.char-entry.reverse .char-portrait::after {
+  right: auto; left: 0;
+  background: linear-gradient(90deg, rgba(10,5,2,.62), transparent);
+}
+
+.char-num {
+  position: absolute;
+  top: 14px; left: 14px;
+  width: 32px; height: 32px;
+  border: 1px solid rgba(201,168,76,.5);
+  background: rgba(0,0,0,.55);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0;
+  z-index: 2;
+}
+
+.char-text {
+  padding: 32px 34px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+.char-name-zh {
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(201,168,76,.3);
+  margin-bottom: 4px;
+}
+.char-alias {
+  font-size: 13px;
+  letter-spacing: 4px;
+  color: rgba(200,175,130,.5);
+  margin-bottom: 18px;
+}
+.char-rule {
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  margin-bottom: 16px;
+}
+.char-label {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(200,175,130,.45);
+  margin-bottom: 6px;
+}
+/* 修改标签名以适配男性角色 */
+.char-looks {
+  font-size: 14px;
+  letter-spacing: 2px;
+  line-height: 2.2;
+  color: rgba(220,195,155,.82);
+  margin-bottom: 18px;
+  font-style: italic;
+}
+.char-poem-wrap {
+  border-left: 2px solid rgba(201,168,76,.4);
+  padding-left: 14px;
+  margin-bottom: 14px;
+}
+.char-poem {
+  font-size: 14px;
+  letter-spacing: 3px;
+  line-height: 2.4;
+  color: rgba(225,200,155,.88);
+}
+.char-desc {
+  font-size: 13px;
+  line-height: 2.2;
+  color: rgba(200,175,140,.7);
+  letter-spacing: 1px;
+}
+
+
+/* ========== 页脚 ========== */
+footer {
+  padding: 48px 5%;
+  border-top: 1px solid rgba(201,168,76,.1);
+  background: rgba(5,2,1,.97);
+  text-align: center;
+}
+.footer-logo {
+  font-size: 26px; letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(201,168,76,.35);
+  margin-bottom: 12px;
+}
+.footer-rule {
+  margin: 14px auto;
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+footer p {
+  font-size: 12px; letter-spacing: 3px;
+  color: rgba(200,175,130,.28);
+  line-height: 2.2;
+}
+
+/* ========== 固定定位元素 (position: fixed) ========== */
+/* 右侧“返回顶部”按钮 - 朱红印章/玉佩风格 */
+.back-to-top {
+    position: fixed;
+    bottom: 40px;
+    right: 30px;
+    z-index: 1000;
+    
+    /* 布局：竖排文字 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    
+    /*  typography */
+    font-family: var(--font-main);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    writing-mode: vertical-rl; /* 竖排 */
+    text-orientation: upright;
+    color: var(--gold-light); /* 描金文字 */
+    
+    /* 外观：朱红印章/玉佩质感 */
+    width: 44px;
+    height: 110px;
+    padding: 12px 0;
+    background: linear-gradient(135deg, #7a1e1e 0%, #520e0e 100%); /* 深红渐变 */
+    border: 1px solid rgba(201, 168, 76, 0.3); /* 金色细边 */
+    border-radius: 22px; /* 大圆角，形成椭圆玉牌感 */
+    
+    /* 光影：模拟玉石温润感 */
+    box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.6), /* 内阴影增加厚度感 */
+        0 4px 10px rgba(0, 0, 0, 0.5),  /* 投影 */
+        0 0 0 1px rgba(70, 10, 10, 0.5); /* 外轮廓 */
+        
+    /* 动画过渡 */
+    transition: all  0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0.85;
+}
+
+/* 顶部装饰：模拟穿绳孔或云纹 */
+.back-to-top::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(201, 168, 76, 0.2);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* 底部装饰：简单的流线纹 */
+.back-to-top::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    width: 1px;
+    height: 15px;
+    background: linear-gradient(to bottom, transparent, rgba(201, 168, 76, 0.4), transparent);
+}
+
+/* 悬停效果：金玉满堂，流光溢彩 */
+.back-to-top:hover {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02); /* 上浮并微放大 */
+    background: linear-gradient(135deg, #922626 0%, #6b1414 100%); /* 变亮 */
+    border-color: var(--gold);
+    color: #fff; /* 文字变亮白 */
+    text-shadow: 0 0 5px var(--gold);
+    
+    /* 增强发光 */
+    box-shadow: 
+        inset 0 0 15px rgba(0,0,0,0.4),
+        0 10px 25px rgba(0, 0, 0, 0.6),
+        0 0 15px rgba(201, 168, 76, 0.3); /* 金色光晕 */
+}
+
+/* 点击时的微反馈 */
+.back-to-top:active {
+    transform: translateY(-2px) scale(0.98);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+</style>
+</head>
+<body>
+  <!-- 背景音乐 -->
+<audio  src="audio/红楼梦插曲.mp3" autoplay loop></audio>
+  <!-- 固定定位元素展示 -->
+    <a href="#" class="back-to-top" title="回顶">溯源</a>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar">
+  <a href="hongloumeng.html" class="navbar-logo">
+    <img src="image/红楼梦logo.png" alt="红楼梦">
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html">太虚幻境</a></li>
+    <li><a href="twelve.html">金陵十二钗</a></li>
+    <li><a href="#" class="active">轮回世上人</a></li>
+    <li><a href="曲演红楼梦.html">曲演红楼梦</a></li>
+  </ul>
+</nav>
+
+<!-- ========== 页头横幅 (单张滚动轮播版) ========== -->
+<header class="page-hero scroll-single-hero">
+  
+  <!-- 滚动视窗 -->
+  <div class="scroll-viewport">
+    <!-- 滚动轨道 -->
+    <div class="scroll-track">
+      <!-- 图片列表 (最后重复第一张以实现无缝循环) -->
+      <div class="scroll-slide"><img src="image/聪明累.png" alt="1"></div>
+      <div class="scroll-slide"><img src="image/共读西厢.png" alt="2"></div>
+      <div class="scroll-slide"><img src="image/叹香菱.png" alt="3"></div>
+      <div class="scroll-slide"><img src="image/聪明累.png" alt="1-clone"></div> <!-- 副本 -->
+    </div>
+  </div>
+
+  <!-- 遮罩层 (保证文字清晰) -->
+  <div class="hero-overlay"></div>
+
+  <!-- 内容层 (固定不动) -->
+  <div class="page-hero-content">
+    <p class="page-eyebrow">红尘滚滚 · 因果循环 · 众生相</p>
+    <h1 class="page-title">轮回世上人</h1>
+    <p class="page-sub">THE SOULS IN THE RED DUST</p>
+    <div class="page-rule"></div>
+    <p class="page-caption">
+      假作真时真亦假，无为有处有还无<br>
+      身后有余忘缩手，眼前无路想回头
+    </p>
+  </div>
+</header>
+<!-- ========== 卷首语 ========== -->
+<section style="padding: 60px 5% 0">
+  <div class="册页说明">
+    <span class="quote">「甄士隐详说太虚情&nbsp;&nbsp;贾雨村归结红楼梦」</span>
+    <p>
+      如果说十二钗是红楼梦中凄美的灵魂，那么这些“世上人”则是推动命运齿轮的现实力量。
+      他们或痴或狂，或贪或醒，在荣宁二府的兴衰史中扮演着关键角色。
+      从通灵宝玉的化身到甄士隐的悟道，从贾雨村的沉浮到刘姥姥的救赎，
+      这是一幅关于人性、欲望与解脱的众生画卷。
+    </p>
+  </div>
+</section>
+
+<!-- ========== 人物展示区 ========== -->
+<main class="chars-section">
+
+  <!-- 1. 贾宝玉 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/重要角色/贾宝玉.png" alt="贾宝玉">
+      <div class="char-num">壹</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">贾宝玉</div>
+      <div class="char-alias">神瑛侍者·怡红公子</div>
+      <div class="char-rule"></div>
+      <div class="char-label">风骨神韵</div>
+      <div class="char-looks">
+        面若中秋之月，色如春晓之花，鬓若刀裁，眉如墨画，鼻如悬胆，睛若秋波。
+        虽怒时而若笑，即嗔视而有情。项上金螭璎珞，又有一根五色丝绦，系着一块美玉。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          无故寻愁觅恨，有时似傻如狂。<br>
+          纵然生得好皮囊，腹内原来草莽。<br>
+          潦倒不通世务，愚顽怕读文章。<br>
+          行为偏僻性乖张，那管世人诽谤！
+        </div>
+      </div>
+      <div class="char-desc">
+        荣国府衔玉而诞的公子，前世为神瑛侍者。
+        他厌恶仕途经济，尊重女性，认为“女儿是水做的骨肉，男人是泥做的骨肉”。
+        历经繁华幻灭，最终悬崖撒手，出家为僧，回归青埂峰下。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+  <!-- 2. 甄士隐 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/重要角色/甄士隐.png" alt="甄士隐">
+      <div class="char-num">贰</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">甄士隐</div>
+      <div class="char-alias">观棋烂柯人 · 真事隐去</div>
+      <div class="char-rule"></div>
+      <div class="char-label">风骨神韵</div>
+      <div class="char-looks">
+        秉性恬淡，不以功名为念，每日只以观花修竹、酌酒吟诗为乐，
+        虽是神仙一流人品，却遭逢劫难，终悟大道。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          惯养娇生笑你痴，菱花空对雪澌澌。<br>
+          好防佳节元宵后，便是烟消火灭时。
+        </div>
+      </div>
+      <div class="char-desc">
+        乡宦出身，资助贾雨村进京赶考，后失爱女、遭火灾，家道中落。
+        听闻《好了歌》后大彻大悟，随跛足道人飘然而去，
+        是全书第一个看透红尘虚幻的了悟者。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+
+
+  <!-- 3. 贾母 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/重要角色/贾母.png" alt="贾母">
+      <div class="char-num">叁</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">贾母</div>
+      <div class="char-alias">人间福寿仙 · 史太君</div>
+      <div class="char-rule"></div>
+      <div class="char-label">风骨神韵</div>
+      <div class="char-looks">
+        年高而精神、鬓发如雪、身份尊贵、举止端严、至情至性、慈爱入骨。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          安重深闺质，慈祥大母仪。<br>
+          盛衰同一瞬，白首苦垂低。
+        </div>
+      </div>
+      <div class="char-desc">
+      贾母是贵族繁华的亲历者、家族体面的维持者、伦理秩序的核心、悲剧命运的见证者。<br>
+      她慈祥而不愚善，精明而不刻薄，爱热闹而内心清醒；她一生都在维护贾府的体面与温情，却终究挡不住 “树倒猢狲散” 的宿命。
+      </div>
+    </div>
+  </div>
+  <div class="sec-divider"><span>✦</span></div>
+    <!-- 4. 刘姥姥 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/重要角色/刘姥姥.png" alt="刘姥姥">
+      <div class="char-num">肆</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">刘姥姥</div>
+      <div class="char-alias">大智若愚 · 乡村老妪</div>
+      <div class="char-rule"></div>
+      <div class="char-label">风骨神韵</div>
+      <div class="char-looks">
+        久经世代的老寡妇，膝下无儿，只靠两亩薄田度日。
+        看似粗俗可笑，实则大智若愚，知恩图报，有着顽强的生命力。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          留余庆，留余庆，忽遇恩人；<br>
+          幸娘亲，幸娘亲，积得阴功。<br>
+          劝人生，济困扶穷。
+        </div>
+      </div>
+      <div class="char-desc">
+        三进荣国府，见证了贾府从烈火烹油到白茫茫大地真干净的整个过程。
+        她以底层人民的智慧和善良，在贾府败落后救出巧姐，
+        是书中唯一拥有圆满结局且带有救赎色彩的人物。
+      </div>
+    </div>
+  </div>
+  <div class="sec-divider"><span>✦</span></div>
+      <!-- 5. 袭人 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/重要角色/袭人.png" alt="袭人">
+      <div class="char-num">伍</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">袭人</div>
+      <div class="char-alias">温兰伴玉身 · 花珍珠</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        细挑身材，容长脸面，柔媚姣俏，行事的大方，见人说话儿的和气，里头带着刚硬要强。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          枉自温柔和顺，空云似桂如兰。<br>堪羡优伶有福，谁知公子无缘。
+  
+        </div>
+      </div>
+      <div class="char-desc">
+        她一生温顺贤惠、品性如桂似兰，终究只是一场空；
+        最终贾府败落，宝玉出家遁世，袭人无缘相守，几经辗转，最终嫁给戏子蒋玉菡，安稳度日，
+        在红楼一众薄命女儿里，算是结局相对平实安稳的一人。
+      </div>
+    </div>
+  </div>
+  <div class="sec-divider"><span>✦</span></div>
+    <!-- 六. 晴雯 -->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/重要角色/晴雯.png" alt="晴雯">
+      <div class="char-num">陆</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">晴雯</div>
+      <div class="char-alias">霁月傲芙蓉 · 芙蓉花神</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        水蛇腰，削肩膀，眉眼之间有些像林黛玉。伶俐标致，风流灵巧，言谈爽利，针线技艺冠绝怡红院。
+      </div>
+      <div class="char-label">判词</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          霁月难逢，彩云易散。<br>
+          心比天高，身为下贱。<br>
+          风流灵巧招人怨，寿夭多因毁谤生。<br>
+          多情公子空牵念。
+        </div>
+      </div>
+      <div class="char-desc">
+        她才貌太盛、性情太刚，遭小人谗言毁谤，被王夫人以 “狐狸精” 罪名带病撵出大观园。
+        归家后贫病交加、含冤而死。宝玉偷偷前去探望，二人诀别，她咬断指甲赠予宝玉。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+      <!-- 7. 香菱-->
+  <div class="char-entry reverse">
+    <div class="char-portrait">
+      <img src="image/重要角色/香菱.png" alt="香菱">
+      <div class="char-num">柒</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">香菱</div>
+      <div class="char-alias">清荷带露魂·甄英莲</div>
+      <div class="char-rule"></div>
+      <div class="char-label">花容月貌</div>
+      <div class="char-looks">
+        袅娜纤巧，温柔安静；生得粉妆玉琢，乖觉可喜；眉心中原有米粒大小的一点胭脂痣。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          根并荷花一茎香，平生遭际实堪伤。<br>
+          自从两地生孤木，致使香魂返故乡。
+        </div>
+      </div>
+      <div class="char-desc">
+       她容貌清丽、气质温婉安静，命运却一生身不由己：
+       幼时失亲、遭拐飘零，成年后遇人不淑，被薛蟠冷落，
+       又受夏金桂百般虐待折磨，受尽委屈欺凌。
+      </div>
+    </div>
+  </div>
+  <div class="sec-divider"><span>✦</span></div>
+    <!-- 8. 贾雨村 -->
+  <div class="char-entry">
+    <div class="char-portrait">
+      <img src="image/重要角色/贾雨村.png" alt="贾雨村">
+      <div class="char-num">捌</div>
+    </div>
+    <div class="char-text">
+      <div class="char-name-zh">贾雨村</div>
+      <div class="char-alias">禄蠹之流 · 假语村言</div>
+      <div class="char-rule"></div>
+      <div class="char-label">风骨神韵</div>
+      <div class="char-looks">
+        腰圆背厚，面阔口方，剑眉星眼，直鼻权腮。
+        初时穷困潦倒却气宇不凡，得志后则贪酷狡诈，尽显官场丑态。
+      </div>
+      <div class="char-label">宿命偈</div>
+      <div class="char-poem-wrap">
+        <div class="char-poem">
+          未卜三生愿，频添一段愁。<br>
+          闷来时敛额，行去几回头。<br>
+          自顾风前影，谁堪月下俦？<br>
+          蟾光如有意，先上玉人楼。
+        </div>
+      </div>
+      <div class="char-desc">
+        寒儒出身，受甄士隐资助高中做官，却因贪酷被革职。
+        后依附贾府复职，徇私枉法（葫芦案），恩将仇报。
+        他是连接现实官场与贾府兴衰的关键线索人物，最终也因罪入狱，沦为阶下囚。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span>✦</span></div>
+
+
+</main>
+
+<!-- ========== 页脚 ========== -->
+<footer>
+  <div class="footer-logo">红楼梦</div>
+  <div class="footer-rule"></div>
+  <p>好一似食尽鸟投林，落了片白茫茫大地真干净</p>
+  <p style="margin-top:8px">本站为《红楼梦》文化展示网站 · 仅供学习交流之用</p>
+</footer>
+
+</body>
+</html>

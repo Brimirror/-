@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>桌面书籍展示</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #1a1a2e;
+    }
+
+    /* 桌面背景 */
+    #desktop {
+      width: 100%;
+      height: 100%;
+      background: url("image/书籍展示/桌面.png") center/cover no-repeat;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 归置按钮 */
+    #organize-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(135deg, #8B4513, #A0522D);
+      border: 2px solid #DEB887;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+      transition: all 0.3s;
+      letter-spacing: 2px;
+    }
+    #organize-btn:hover {
+      background: linear-gradient(135deg, #A0522D, #CD853F);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+
+    /* 书籍通用样式 */
+    .book {
+      position: absolute;
+      cursor: grab;
+      border-radius: 4px;
+      box-shadow: 4px 4px 15px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,255,255,0.1);
+      transition: box-shadow 0.3s, transform 0.3s;
+      user-select: none;
+    }
+    .book:hover {
+      box-shadow: 6px 6px 25px rgba(0,0,0,0.7), 0 0 0 2px rgba(255,255,255,0.3);
+      transform: scale(1.03);
+      z-index: 100 !important;
+    }
+    .book.ui-draggable-dragging {
+      cursor: grabbing;
+      transform: scale(1.08) rotate(2deg);
+      box-shadow: 8px 8px 30px rgba(0,0,0,0.8);
+      z-index: 9999 !important;
+      transition: none;
+    }
+
+    /* 放大查看遮罩 */
+    #overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 20000;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+    }
+    #overlay.active {
+      display: flex;
+    }
+    #overlay img {
+      border-radius: 6px;
+      box-shadow: 0 0 60px rgba(255,255,255,0.15);
+      max-width: 70vw;
+      max-height: 80vh;
+    }
+    #overlay .book-title {
+      color: #fff;
+      font-size: 24px;
+      margin-top: 20px;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    #overlay .close-hint {
+      color: rgba(255,255,255,0.5);
+      font-size: 14px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <audio src="audio/行于繁花侧畔.mp3" autoplay loop></audio>
+<div id="desktop">
+  <!-- 书籍由 JS 动态创建 -->
+</div>
+
+<button id="organize-btn">📚 一键归置</button>
+
+<!-- 放大查看遮罩 -->
+<div id="overlay">
+  <img id="overlay-img" src="" alt="书籍封面">
+  <div class="book-title" id="overlay-title"></div>
+  <div class="close-hint">点击任意处关闭</div>
+</div>
+
+<!-- 先引入 jQuery，再引入 jQuery UI -->
+<script src="jquery-4.0.0.js"></script>
+<script src="jquery-ui.js"></script>
+
+<script>
+$(window).on("load", function () {
+
+  // ========== 配置 ==========
+  const BOOK_RATIO_W = 5;   // 宽高比 5:7
+  const BOOK_RATIO_H = 7;
+  const BOOK_WIDTH   = 110;  // 书籍显示宽度(px)
+  const BOOK_HEIGHT  = Math.round(BOOK_WIDTH * BOOK_RATIO_H / BOOK_RATIO_W); // ≈154
+
+  // 书籍数据（与 image/书籍展示/ 目录对应）
+  const books = [
+    { file: "哈利波特.png", name: "哈利·波特" },
+    { file: "哈姆雷特.jpg", name: "哈姆雷特" },
+    { file: "红楼梦.jpg",    name: "红楼梦" },
+    { file: "简爱.jpg",     name: "简·爱" },
+    { file: "老人与海.jpg", name: "老人与海" },
+    { file: "穆斯林的葬礼.jpg", name: "穆斯林的葬礼" },
+    { file: "孙子兵法.jpg", name: "孙子兵法" },
+    { file: "堂吉诃德.jpg", name: "堂吉诃德" },
+    { file: "罪与罚.jpg",   name: "罪与罚" },
+  ];
+
+  const $desktop     = $("#desktop");
+  const $overlay     = $("#overlay");
+  const $overlayImg  = $("#overlay-img");
+  const $overlayTitle = $("#overlay-title");
+  const desktopW     = $desktop.width();
+  const desktopH     = $desktop.height();
+
+  // ========== 创建书籍并随机摆放 ==========
+  books.forEach((book, index) => {
+    const maxTop  = Math.max(10, desktopH - BOOK_HEIGHT - 80);
+    const maxLeft = Math.max(10, desktopW - BOOK_WIDTH  - 40);
+    const randTop  = 50  + Math.floor(Math.random() * maxTop);
+    const randLeft = 20  + Math.floor(Math.random() * maxLeft);
+
+    const $book = $("<img>")
+      .addClass("book")
+      .attr("src", "image/书籍展示/" + book.file)
+      .attr("data-name", book.name)
+      .attr("data-index", index)
+      .css({
+        width:  BOOK_WIDTH  + "px",
+        height: BOOK_HEIGHT + "px",
+        top:    randTop  + "px",
+        left:   randLeft + "px",
+        zIndex: index + 1,
+      });
+
+    $desktop.append($book);
+  });
+
+  // ========== 双击放大 ==========
+  $desktop.on("dblclick", ".book", function (e) {
+    const name = $(this).attr("data-name");
+    // 红楼梦跳转到石头记页面
+    if (name === "红楼梦") {
+      window.location.href = "石头记.html";
+      return;
+    }
+    const src  = $(this).attr("src");
+    $overlayImg.attr("src", src);
+    $overlayTitle.text(name);
+    $overlay.addClass("active");
+  });
+
+  // ========== 让所有 .book 可拖动 ==========
+  $(".book").draggable({
+    containment: "#desktop",
+    stack:      ".book",   // 点击时自动置顶
+    opacity:    0.9,
+    scroll:     false,
+    start: function () { $(this).css("cursor", "grabbing"); },
+    stop:  function () { $(this).css("cursor", "grab");  }
+  });
+
+  // ========== 一键归置 ==========
+  $("#organize-btn").on("click", function () {
+    const gap  = 28;  // 书之间间距(px)
+    const cols = Math.min(books.length, Math.floor((desktopW - 60) / (BOOK_WIDTH + gap)));
+    const rows = Math.ceil(books.length / cols);
+
+    const totalW  = cols * BOOK_WIDTH + (cols - 1) * gap;
+    const totalH  = rows * BOOK_HEIGHT + (rows - 1) * gap;
+    const startX  = Math.max(20, Math.round((desktopW - totalW) / 2));
+    const startY  = Math.max(40, Math.round((desktopH - totalH) / 2));
+
+    $(".book").each(function (i) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const targetLeft = startX + col * (BOOK_WIDTH + gap);
+      const targetTop  = startY + row * (BOOK_HEIGHT + gap);
+
+      $(this).animate({
+        left: targetLeft + "px",
+        top:  targetTop  + "px"
+      }, 600);
+    });
+  });
+
+  // ========== 关闭放大遮罩 ==========
+  $overlay.on("click", function () {
+    $overlay.removeClass("active");
+  });
+
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>花落知多少 · 红楼问答</title>
+<style>
+/* ========== 引入与变量 (复用主页风格) ========== */
+:root {
+  --gold:        #c9a84c;
+  --gold-light:  #e8c97a;
+  --gold-dim:    rgba(201,168,76,.35);
+  --ink:         #1a0c05;
+  --ink-mid:     rgba(20,10,5,.82);
+  --parchment:   #f5ead2;
+  --red-seal:    #b22222; 
+  --font-main:   'Noto Serif SC', 'STSong', '华文宋体', SimSun, serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--font-main);
+  background-color: #0a0603;
+  color: var(--parchment);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: hidden;
+  background-image: url('image/大观园全景图.png'); 
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+    /* 【新增】全局默认光标：箭头.png (热点设为16,16即中心) */
+  cursor: url('image/GIF/箭头.png') 16 16, auto;
+}
+
+/* 遮罩层，让文字更清晰 */
+.body-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 2, 1, 0.85);
+  z-index: -1;
+}
+
+/* ========== 容器样式 ========== */
+.quiz-container {
+  width: 90%;
+  max-width: 800px;
+  min-height: 500px;
+  background: rgba(20, 10, 5, 0.95);
+  border: 1px solid var(--gold-dim);
+  box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px rgba(201,168,76,0.1);
+  border-radius: 4px;
+  padding: 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.5s ease;
+  margin-top: 40px; /* 为上方的倒计时留出空间 */
+}
+
+/* 装饰边角 */
+.quiz-container::before, .quiz-container::after {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--gold);
+  transition: all 0.3s;
+}
+.quiz-container::before { top: 15px; left: 15px; border-right: none; border-bottom: none; }
+.quiz-container::after { bottom: 15px; right: 15px; border-left: none; border-top: none; }
+
+/* ========== 独立倒计时容器 (新增) ========== */
+.timer-container {
+  position: absolute;
+  top: -30px; /* 位于主容器上方 */
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 6, 3, 0.95);
+  border: 2px solid var(--gold);
+  padding: 10px 30px;
+  border-radius: 50px; /* 椭圆形状 */
+  box-shadow: 0 0 20px rgba(0,0,0,0.8), 0 0 10px rgba(201,168,76,0.3);
+  display: none; /* 默认隐藏 */
+  z-index: 10;
+  align-items: center;
+  gap: 15px;
+}
+
+.timer-label {
+  font-size: 16px;
+  color: var(--gold-dim);
+  letter-spacing: 2px;
+}
+
+.timer-value {
+  font-size: 32px;
+  color: var(--gold-light);
+  font-weight: bold;
+  font-family: 'Courier New', Courier, monospace;
+  line-height: 1;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* 时间紧迫时的动画效果 */
+.timer-urgent .timer-value {
+  color: var(--red-seal);
+  animation: pulse-red 0.8s infinite;
+}
+
+@keyframes pulse-red {
+  0% { transform: scale(1); text-shadow: 0 0 5px var(--red-seal); }
+  50% { transform: scale(1.15); text-shadow: 0 0 15px red; }
+  100% { transform: scale(1); text-shadow: 0 0 5px var(--red-seal); }
+}
+
+/* ========== 标题与文本 ========== */
+h1 {
+  font-size: 32px;
+  color: var(--gold);
+  letter-spacing: 6px;
+  margin-bottom: 10px;
+  text-shadow: 0 0 10px rgba(201,168,76,0.3);
+}
+.subtitle {
+  font-size: 14px;
+  color: rgba(200,175,130,0.6);
+  letter-spacing: 2px;
+  margin-bottom: 30px;
+}
+
+/* ========== 按钮样式 ========== */
+.btn-start, .btn-next, .btn-submit {
+  padding: 12px 40px;
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--font-main);
+  font-size: 18px;
+  letter-spacing: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.btn-start:hover, .btn-next:hover, .btn-submit:hover {
+  background: rgba(201,168,76,0.1);
+  box-shadow: 0 0 15px rgba(201,168,76,0.2);
+  color: var(--gold-light);
+    /* 【新增】链接/按钮悬停光标：手指.png */
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+/* ========== 题目区域 ========== */
+.question-area {
+  width: 100%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.question-type {
+  font-size: 12px;
+  color: var(--gold-dim);
+  border: 1px solid var(--gold-dim);
+  padding: 2px 8px;
+  border-radius: 2px;
+  margin-bottom: 15px;
+  letter-spacing: 2px;
+  align-self: flex-start;
+}
+
+.question-text {
+  font-size: 22px;
+  line-height: 1.6;
+  margin-bottom: 30px;
+  text-align: center;
+  color: var(--parchment);
+  font-weight: 500;
+}
+
+/* 选项样式 */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+
+.option-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(201,168,76,0.2);
+  padding: 15px;
+  color: rgba(245,234,210,0.8);
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: left;
+  font-size: 16px;
+  position: relative;
+}
+
+.option-btn:hover {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.05);
+    /* 【新增】链接/按钮悬停光标：手指.png */
+  cursor: url('image/GIF/手指.png') 16 16, pointer;
+}
+
+.option-btn.selected {
+  background: rgba(201,168,76,0.15);
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
+
+.option-btn::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--gold);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.option-btn.selected::before { opacity: 1; }
+
+/* 填空与简答输入框 */
+.input-answer {
+  width: 80%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--gold-dim);
+  color: var(--gold-light);
+  font-size: 18px;
+  padding: 10px;
+  text-align: center;
+  font-family: var(--font-main);
+  outline: none;
+  transition: border-color 0.3s;
+}
+.input-answer:focus {
+  border-bottom-color: var(--gold);
+}
+.input-answer::placeholder {
+  color: rgba(200,175,130,0.3);
+  font-size: 14px;
+}
+
+/* 对错按钮组 */
+.true-false-group {
+  display: flex;
+  gap: 40px;
+}
+.tf-btn {
+  padding: 10px 30px;
+  border: 1px solid rgba(201,168,76,0.3);
+  background: transparent;
+  color: var(--parchment);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.tf-btn.selected {
+  background: var(--gold);
+  color: #000;
+  font-weight: bold;
+}
+
+/* ========== 结果页 ========== */
+.result-area {
+  display: none;
+  text-align: center;
+}
+.score-display {
+  font-size: 60px;
+  color: var(--gold);
+  margin: 20px 0;
+  font-weight: bold;
+  text-shadow: 0 0 20px rgba(201,168,76,0.5);
+}
+.comment {
+  font-size: 18px;
+  color: rgba(245,234,210,0.8);
+  margin-bottom: 30px;
+  line-height: 1.8;
+}
+
+/* 响应式调整 */
+@media (max-width: 600px) {
+  .options-grid { grid-template-columns: 1fr; }
+  .quiz-container { padding: 20px; width: 95%; margin-top: 60px; }
+  h1 { font-size: 24px; }
+  .timer-container { top: -60px; padding: 8px 20px; }
+  .timer-value { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<audio  src="audio/望舒客栈.mp3" autoplay loop></audio>
+<div class="body-overlay"></div>
+
+<div class="quiz-container">
+  
+  <!-- 独立倒计时容器 -->
+  <div class="timer-container" id="timerContainer">
+    <span class="timer-label">剩余</span>
+    <span class="timer-value" id="timerText">60</span>
+    <span class="timer-label">秒</span>
+  </div>
+
+  <!-- 1. 开始界面 -->
+  <div id="startScreen" style="text-align: center;">
+    <h1>花落知多少</h1>
+    <div class="subtitle">红楼梦知识问答 · 太虚幻境试炼</div>
+    <p style="color: rgba(200,175,130,0.5); font-size: 14px; margin-bottom: 30px; line-height: 1.8;">
+      共 10 题<br>
+      限时 60 秒，请君作答
+    </p>
+    <button class="btn-start" onclick="startQuiz()">开始答题</button>
+  </div>
+
+  <!-- 2. 答题界面 -->
+  <div id="quizScreen" class="question-area">
+    
+    <div class="question-type" id="qType">选择题</div>
+    <div class="question-text" id="qText">题目内容...</div>
+    
+    <!-- 动态内容容器 -->
+    <div id="answerContainer" style="width: 100%; display: flex; justify-content: center;"></div>
+
+    <button class="btn-next" id="nextBtn" onclick="nextQuestion()" style="display: none;">下一题</button>
+    <button class="btn-submit" id="submitBtn" onclick="submitQuiz()" style="display: none;">提交试卷</button>
+  </div>
+
+  <!-- 3. 结果界面 -->
+  <div id="resultScreen" class="result-area">
+    <h1>试炼结束</h1>
+    <div class="score-display"><span id="finalScore">0</span> 分</div>
+    <div class="comment" id="resultComment">评语加载中...</div>
+    <button class="btn-start" onclick="location.reload()">再试一次</button>
+    <button class="btn-start" onclick="window.location.href='index.html'" style="margin-left: 20px; font-size: 14px; padding: 12px 20px;">返回主页</button>
+  </div>
+</div>
+
+<script>
+// ========== 题库数据 ==========
+const questions = [
+  // 4道选择题
+  { type: 'choice', q: '《红楼梦》又名《石头记》，作者是谁？', options: ['曹雪芹', '罗贯中', '吴承恩', '施耐庵'], answer: 0 },
+  { type: 'choice', q: '“金陵十二钗”中，最后出家为尼的是谁？', options: ['林黛玉', '薛宝钗', '贾惜春', '贾探春'], answer: 2 },
+  { type: 'choice', q: '贾宝玉佩戴的通灵宝玉上刻的字是？', options: ['莫失莫忘，仙寿恒昌', '不离不弃，芳龄永继', '金玉良缘', '木石前盟'], answer: 0 },
+  { type: 'choice', q: '大观园中，林黛玉居住的院落叫？', options: ['蘅芜苑', '潇湘馆', '怡红院', '秋爽斋'], answer: 1 },
+  
+  // 3道填空题
+  { type: 'fill', q: '满纸荒唐言，一把______泪。', answer: '辛酸' },
+  { type: 'fill', q: '一个是阆苑仙葩，一个是美玉______。', answer: '无瑕' },
+  { type: 'fill', q: '假作真时真亦假，无为有处______。', answer: '有还无' },
+
+  // 2道对错题
+  { type: 'tf', q: '王熙凤是贾琏的妻子，也是王夫人的内侄女。', answer: true },
+  { type: 'tf', q: '《红楼梦》后四十回一般认为是由施耐庵续写的。', answer: false }, 
+
+  // 1道简答题
+  { type: 'short', q: '请写出“金陵十二钗”中正册任意两位人物的名字。', keywords: ['林黛玉', '薛宝钗', '贾元春', '贾探春', '史湘云', '妙玉', '贾迎春', '贾惜春', '王熙凤', '巧姐', '李纨', '秦可卿'] }
+];
+
+// ========== 状态变量 ==========
+let currentIdx = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 60;
+let userAnswers = [];
+
+// ========== DOM 元素 ==========
+const startScreen = document.getElementById('startScreen');
+const quizScreen = document.getElementById('quizScreen');
+const resultScreen = document.getElementById('resultScreen');
+const timerContainer = document.getElementById('timerContainer'); // 新容器
+const timerText = document.getElementById('timerText');
+
+const qType = document.getElementById('qType');
+const qText = document.getElementById('qText');
+const answerContainer = document.getElementById('answerContainer');
+const nextBtn = document.getElementById('nextBtn');
+const submitBtn = document.getElementById('submitBtn');
+
+// ========== 核心逻辑 ==========
+
+function startQuiz() {
+  startScreen.style.display = 'none';
+  quizScreen.style.display = 'flex';
+  timerContainer.style.display = 'flex'; // 显示独立计时器
+  
+  // 启动倒计时
+  timer = setInterval(() => {
+    timeLeft--;
+    timerText.innerText = timeLeft;
+    
+    // 视觉效果：最后10秒变红并跳动
+    if (timeLeft <= 10) {
+      timerContainer.classList.add('timer-urgent');
+    } else {
+      timerContainer.classList.remove('timer-urgent');
+    }
+    
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      submitQuiz();
+    }
+  }, 1000);
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  qType.innerText = getTypeName(q.type);
+  qText.innerText = `${currentIdx + 1}. ${q.q}`;
+  answerContainer.innerHTML = ''; 
+  
+  if (q.type === 'choice') {
+    const grid = document.createElement('div');
+    grid.className = 'options-grid';
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('div');
+      btn.className = 'option-btn';
+      btn.innerText = opt;
+      btn.onclick = () => selectChoice(idx, btn);
+      grid.appendChild(btn);
+    });
+    answerContainer.appendChild(grid);
+  } 
+  else if (q.type === 'fill') {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input-answer';
+    input.placeholder = '请输入答案';
+    input.oninput = (e) => saveFillAnswer(e.target.value);
+    answerContainer.appendChild(input);
+    setTimeout(() => input.focus(), 100);
+  }
+  else if (q.type === 'tf') {
+    const group = document.createElement('div');
+    group.className = 'true-false-group';
+    
+    const btnTrue = document.createElement('button');
+    btnTrue.className = 'tf-btn';
+    btnTrue.innerText = '正确';
+    btnTrue.onclick = () => selectTF(true, btnTrue, btnFalse);
+    
+    const btnFalse = document.createElement('button');
+    btnFalse.className = 'tf-btn';
+    btnFalse.innerText = '错误';
+    btnFalse.onclick = () => selectTF(false, btnFalse, btnTrue);
+    
+    group.appendChild(btnTrue);
+    group.appendChild(btnFalse);
+    answerContainer.appendChild(group);
+  }
+  else if (q.type === 'short') {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input-answer';
+    input.placeholder = '请输入人物名字';
+    input.oninput = (e) => saveShortAnswer(e.target.value);
+    answerContainer.appendChild(input);
+    setTimeout(() => input.focus(), 100);
+  }
+
+  if (currentIdx === questions.length - 1) {
+    nextBtn.style.display = 'none';
+    submitBtn.style.display = 'inline-block';
+  } else {
+    nextBtn.style.display = 'inline-block';
+    submitBtn.style.display = 'none';
+  }
+}
+
+function getTypeName(type) {
+  const map = { 'choice': '选择题', 'fill': '填空题', 'tf': '判断题', 'short': '简答题' };
+  return map[type];
+}
+
+function selectChoice(idx, btnElement) {
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.classList.remove('selected'));
+  btnElement.classList.add('selected');
+  userAnswers[currentIdx] = idx;
+}
+
+function saveFillAnswer(val) {
+  userAnswers[currentIdx] = val.trim();
+}
+
+function selectTF(val, btnActive, btnInactive) {
+  btnActive.classList.add('selected');
+  btnInactive.classList.remove('selected');
+  userAnswers[currentIdx] = val;
+}
+
+function saveShortAnswer(val) {
+  userAnswers[currentIdx] = val.trim();
+}
+
+function nextQuestion() {
+  currentIdx++;
+  renderQuestion();
+}
+
+function submitQuiz() {
+  clearInterval(timer);
+  calculateScore();
+  
+  quizScreen.style.display = 'none';
+  timerContainer.style.display = 'none'; // 隐藏计时器
+  resultScreen.style.display = 'block';
+  
+  document.getElementById('finalScore').innerText = score;
+  
+  const commentEl = document.getElementById('resultComment');
+  if (score >= 90) commentEl.innerText = "才思敏捷，深得红楼三昧！";
+  else if (score >= 60) commentEl.innerText = "略通文墨，尚可再进一程。";
+  else commentEl.innerText = "缘分未到，不妨重读原著再来。";
+}
+
+function calculateScore() {
+  let s = 0;
+  questions.forEach((q, idx) => {
+    const ans = userAnswers[idx];
+    
+    if (q.type === 'choice') {
+      if (ans === q.answer) s += 10;
+    } 
+    else if (q.type === 'fill') {
+      if (ans && ans.includes(q.answer)) s += 10;
+    }
+    else if (q.type === 'tf') {
+      if (ans === q.answer) s += 10;
+    }
+    else if (q.type === 'short') {
+      let count = 0;
+      if (ans) {
+        q.keywords.forEach(k => {
+          if (ans.includes(k)) count++;
+        });
+      }
+      if (count >= 2) s += 10;
+      else if (count === 1) s += 5;
+    }
+  });
+  score = s;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>红楼梦 · 曲演幻境</title>
+    
+    <style>
+        /* =========== CSS 变量 (与 index.html 保持统一) =========== */
+        :root {
+            --gold:        #c9a84c;       /* 描金 */
+            --gold-light:  #e8c97a;       /* 亮金 */
+            --gold-dim:    rgba(201,168,76,.35);
+            --ink:         #1a0c05;       /* 墨黑 */
+            --ink-overlay: rgba(20,10,5,.85);
+            --red-seal:    #8b1a1a;       /* 朱红印章 */
+            --parchment:   #f5ead2;       /* 宣纸色文字 */
+            --font-main:   'Noto Serif SC', 'STKaiti', 'KaiTi', 'Georgia', serif;
+        }
+
+        /* =========== 全局重置 =========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #050201; /* 深墨底色 */
+            font-family: var(--font-main);
+            color: var(--parchment);
+            
+        }
+        
+
+        .cinema-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: auto;
+        }
+
+
+
+        /* 跳过按钮 */
+        .skip-btn {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            padding: 10px 24px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(201, 168, 76, 0.5);
+            color: #c9a84c;
+            font-size: 16px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            text-decoration: none;
+        }
+
+        .skip-btn:hover {
+            background: rgba(201, 168, 76, 0.2);
+            border-color: #c9a84c;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(201, 168, 76, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="cinema-container">
+    <!-- 视频区域 -->
+    <div class="video-wrapper">
+        <!-- 注意：为了符合主题，建议视频本身也是古风内容。controls 样式由浏览器决定，但在深色背景下通常较协调 -->
+        <video id="nationalVideo" src="video/芬芳尽.mp4" autoplay loop controls></video>
+                <a href="index.html" class="skip-btn">跳过序章</a>
+    </div>
+
+
+</body>
+</html>
